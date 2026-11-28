@@ -1,0 +1,324 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Style Transfer Workbook: the Gram matrix, by hand</title>
+<style>
+:root{--bg:#FBF8F1;--card:#fff;--ink:#1E1B2E;--sub:#6B6779;--line:#E7E1D3;--c:#127A6B;--cb:#DDF0EB;--s:#5B44C7;--sb:#ECE7FB;--g:#C2761B;--gb:#FBEBD3}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#14131C;--card:#1D1B29;--ink:#EEEBF7;--sub:#A29EB4;--line:#302D42;--c:#44C4AE;--cb:#12332D;--s:#9C8BFF;--sb:#25204A;--g:#F0A24A;--gb:#3A2A12}}
+:root[data-theme="dark"]{--bg:#14131C;--card:#1D1B29;--ink:#EEEBF7;--sub:#A29EB4;--line:#302D42;--c:#44C4AE;--cb:#12332D;--s:#9C8BFF;--sb:#25204A;--g:#F0A24A;--gb:#3A2A12}
+*{box-sizing:border-box}
+html{scroll-padding-top:env(safe-area-inset-top,0px);scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.7 Georgia,"Iowan Old Style",serif;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+.hero{padding:4rem 1.25rem 3rem;text-align:center;background:radial-gradient(ellipse at 20% 0%,var(--sb),transparent 60%),radial-gradient(ellipse at 90% 20%,var(--gb),transparent 55%)}
+.kick{font:600 .75rem/1 system-ui,sans-serif;letter-spacing:.14em;text-transform:uppercase;color:var(--s)}
+h1{font-size:clamp(2rem,7vw,3.2rem);line-height:1.1;margin:.8rem auto;max-width:14em;letter-spacing:-.02em}
+.hero p{color:var(--sub);max-width:34em;margin:0 auto;font-size:1.05rem}
+.hero canvas{display:block;margin:2rem auto 0;border-radius:14px;width:min(100%,520px);box-shadow:0 12px 40px rgba(60,40,120,.22)}
+main{max-width:720px;margin:0 auto;padding:1rem 1.25rem 5rem}
+h2{font-size:1.6rem;margin:3.2rem 0 .3rem;letter-spacing:-.01em}
+h2 span{font:700 .8rem system-ui,sans-serif;color:var(--g);letter-spacing:.12em;display:block;margin-bottom:.3rem}
+p{margin:.7rem 0}
+.tip{font:.9rem/1.5 system-ui,sans-serif;background:var(--card);border-left:4px solid var(--g);padding:.8rem 1rem;border-radius:0 10px 10px 0;margin:1.2rem 0}
+.tip b{color:var(--g)}
+.mats{display:flex;flex-wrap:wrap;gap:14px;margin:1.2rem 0}
+.mat{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:.8rem;flex:1 1 150px}
+.mat h4{margin:0 0 .5rem;font:700 .72rem system-ui,sans-serif;letter-spacing:.08em;text-transform:uppercase}
+.gr{display:grid;gap:3px}
+.gr div{aspect-ratio:1;border-radius:5px;display:flex;align-items:center;justify-content:center;font:600 .78rem system-ui,sans-serif;color:#fff;font-variant-numeric:tabular-nums;text-shadow:0 0 3px rgba(0,0,0,.35)}
+.eq{font:1rem/1.9 "Courier New",monospace;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:.8rem 1rem;overflow-x:auto;white-space:pre}
+.lab{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:1.2rem;margin:1.5rem 0;box-shadow:0 8px 30px rgba(60,40,120,.1)}
+.imgs{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;text-align:center;font:600 .7rem system-ui,sans-serif;color:var(--sub);letter-spacing:.06em;text-transform:uppercase}
+.imgs canvas{width:100%;aspect-ratio:1;border-radius:10px;display:block;margin-bottom:4px}
+.ctl{display:flex;align-items:center;gap:10px;margin:1.1rem 0 .4rem;font:.85rem system-ui,sans-serif}
+.ctl input{flex:1;accent-color:var(--s)}
+button{font:600 .85rem system-ui,sans-serif;background:var(--s);color:#fff;border:0;border-radius:999px;padding:.55rem 1.1rem;cursor:pointer}
+button.o{background:transparent;color:var(--ink);border:1px solid var(--line)}
+.met{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:.8rem}
+.met div{background:var(--bg);border-radius:12px;padding:.6rem .7rem;font:.7rem system-ui,sans-serif;color:var(--sub)}
+.met b{display:block;font-size:1.25rem;color:var(--ink);font-variant-numeric:tabular-nums}
+#chart{width:100%;height:170px;margin-top:.9rem;display:block}
+table{width:100%;border-collapse:collapse;font:.9rem system-ui,sans-serif;margin:1rem 0;background:var(--card);border-radius:12px;overflow:hidden}
+th,td{padding:.55rem .7rem;text-align:right;border-bottom:1px solid var(--line)}
+th:first-child,td:first-child{text-align:left}
+th{color:var(--sub);font-size:.72rem;text-transform:uppercase;letter-spacing:.06em}
+.wrap{overflow-x:auto}
+footer{text-align:center;color:var(--sub);font:.8rem system-ui,sans-serif;padding:2rem 1rem 3rem}
+.pills{display:flex;flex-wrap:wrap;gap:6px;margin:.6rem 0}
+.pill{font:600 .78rem system-ui,sans-serif;background:transparent;color:var(--ink);border:1px solid var(--line);border-radius:999px;padding:.45rem .85rem}
+.pill.on{background:var(--s);color:#fff;border-color:var(--s)}
+.lx{display:grid;grid-template-columns:130px 1fr;gap:14px;align-items:start}
+.lx canvas{width:130px;height:130px;border-radius:10px}
+.lx .in{font:.86rem/1.55 system-ui,sans-serif;color:var(--sub)}.lx .in b{color:var(--ink)}
+.tag{display:inline-block;font:700 .66rem system-ui,sans-serif;letter-spacing:.06em;text-transform:uppercase;padding:2px 8px;border-radius:999px;margin:0 4px 4px 0}
+.tag.c{background:var(--cb);color:var(--c)}.tag.s{background:var(--sb);color:var(--s)}
+pre.code{font:.8rem/1.6 "Courier New",monospace;background:#1E1B2E;color:#E9E5FF;border-radius:12px;padding:1rem;overflow-x:auto;margin:1rem 0}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px;margin:1rem 0}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:.85rem .95rem;font:.86rem/1.5 system-ui,sans-serif;color:var(--sub)}
+.card b{display:block;color:var(--ink);font-size:.95rem;margin-bottom:.2rem}
+@media(max-width:480px){.lx{grid-template-columns:1fr}.lx canvas{width:100%;height:auto;aspect-ratio:1}}
+</style>
+</head>
+<body>
+<header class="hero">
+  <div class="kick">Deep Learning Workbook</div>
+  <h1>How a Gram matrix paints a photo</h1>
+  <p>One tiny example, solved by hand, then watched over 100 iterations as a content photo slowly takes on a painting's style.</p>
+  <canvas id="heroC" width="260" height="130"></canvas>
+</header>
+<main>
+
+<style>
+.slabs{display:flex;align-items:center;justify-content:space-between;gap:4px;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:1rem .6rem .5rem;margin:1rem 0;min-height:200px}
+.sl{display:flex;flex-direction:column;align-items:center;justify-content:center;font:600 .58rem/1.3 system-ui,sans-serif;color:var(--sub);text-align:center;flex:1}
+.sl i{display:block;border-radius:4px;margin-bottom:6px;border:1px solid rgba(0,0,0,.15)}
+.vt{font-size:.74rem;min-width:600px}
+.vt td,.vt th{padding:.4rem .5rem;white-space:nowrap}
+.vt tr.pool td{color:var(--sub);font-style:italic;background:var(--bg)}
+.vt tr.st td:first-child{border-left:4px solid var(--s)}
+.vt tr.ct td:first-child{border-left:4px solid var(--c)}
+.big{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:1rem 0}
+.big div{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:.7rem;font:.7rem system-ui,sans-serif;color:var(--sub);text-align:center}
+.big b{display:block;font-size:1.3rem;color:var(--ink)}
+</style>
+
+<h2><span>PART 0</span>Meet VGG19: the instrument itself</h2>
+<p>Before we freeze and read VGG, we should know what is inside it. The whole network is one simple recipe repeated: <b>a 3×3 convolution, then ReLU</b>, a few times, then <b>max-pool</b> to halve the image. Every time the image shrinks, the number of channels grows. Five such blocks, and you have the 16 convolutional layers of VGG19 (the "19" counts these 16 plus 3 fully connected layers).</p>
+
+<div class="big">
+<div><b>16</b>conv layers kept</div>
+<div><b>20.0 M</b>conv parameters</div>
+<div><b>123.6 M</b>FC weights we discard</div>
+</div>
+
+<p><b>Read the picture:</b> each slab is the tensor after a block. Its height is the image size and its thickness is the channel count. Watch the image shrink from 224 to 7 while depth grows from 3 to 512.</p>
+<div class="slabs" id="slabs"></div>
+
+<p><b>Filters, channels and feature maps are the same count.</b> A convolution layer with 64 filters slides 64 small detectors over its input. Each filter is 3×3×(input channels) numbers, and it produces <b>one feature map</b>. So 64 filters give 64 output channels.</p>
+<div class="eq">conv1_1: input 3 channels → 64 filters, each 3×3×3
+         params = 64 × (3·3·3) + 64 biases = 1,792
+         output = 224 × 224 × 64  (about 3.2 million numbers)
+
+conv3_1: input 128 channels → 256 filters, each 3×3×128
+         params = 256 × (3·3·128) + 256 = 295,168
+         output = 56 × 56 × 256</div>
+<p>Why only 3×3? Two stacked 3×3 layers see the same 5×5 area as one 5×5 layer, but with fewer parameters and an extra ReLU in between. That is VGG's whole idea: go deep with tiny filters. <b>Receptive field</b> (last column below) tells how big a patch of the original photo one output value depends on: 3 pixels at conv1_1, but 156 pixels at conv5_1. This is why deep layers "see" whole objects.</p>
+
+<div class="wrap"><table class="vt" id="vt"></table></div>
+<p style="font-size:.85rem;color:var(--sub)"><span class="tag s">purple edge</span> style layers &nbsp; <span class="tag c">green edge</span> content layer. The index column is the number you pass in <code>style_layers = ['0','5','10','19','28']</code>. Each conv is followed by a ReLU at the next index, so the pooling and conv numbers skip. Note that these indices point at the conv output <i>before</i> ReLU.</p>
+
+<div class="tip"><b>Why we discard the FC layers.</b> They hold 86% of all weights (123.6M of 143.7M), they flatten away the spatial layout we need, and they force a fixed 224×224 input. The conv part accepts any image size, which is why style transfer works on your own large photos. Freezing then costs nothing: the 20M conv weights stay fixed, and the only trainable thing is the <b>generated image tensor</b>.</div>
+
+<div class="tip"><b>What you will visualize.</b> Passing one image through gives a tensor of shape <code>[1, C, H, W]</code> at each tapped layer, for example <code>[1, 256, 56, 56]</code> at conv3_1. Content loss compares these tensors directly. For style we reshape to <code>[C, H·W]</code> and compute the C×C Gram matrix, so a 256-channel layer gives a 256×256 style fingerprint no matter how big the image is.</div>
+
+<h2><span>PART A</span>Why a photo classifier can judge art</h2>
+<p>VGG19 was trained with plain <b>supervised learning</b>: 1.2 million ImageNet photos, each with a human label, 1000 classes. It never saw a painting task and was never told what "style" means. Yet to tell a tabby from a tiger it had to invent a whole hierarchy of detectors on its own: edges, then textures, then parts, then objects.</p>
+<p>Style transfer steals that hierarchy. We <b>throw away</b> the three fully connected classifier layers, keep the 16 convolutional layers, freeze them, and use them as a <b>measuring instrument</b>. Gradients flow <i>through</i> VGG back to the pixels, but VGG's weights never change.</p>
+<pre class="code">vgg = models.vgg19(weights="IMAGENET1K_V1").features.eval()
+for p in vgg.parameters():
+    p.requires_grad_(False)          # frozen instrument
+
+def get_features(x, layers):         # x: ImageNet-normalized
+    feats, out = {}, x
+    for name, layer in vgg._modules.items():
+        out = layer(out)
+        if name in layers:
+            feats[name] = out        # keep this layer's maps
+    return feats</pre>
+<div class="tip"><b>Why it works.</b> Each layer's output is a stack of feature maps, one per learned detector. Going deeper, the maps get smaller (more pooling) but more abstract. Tap the blocks below to see what each depth "sees".</div>
+
+<div class="lab">
+  <div class="pills" id="pills"></div>
+  <div class="lx"><canvas id="lyC" width="120" height="120"></canvas><div class="in" id="lyT"></div></div>
+</div>
+
+<h2><span>PART B</span>Choosing the content and style layers</h2>
+<p>In the standard recipe (torchvision indices), style is measured at <b>conv1_1, conv2_1, conv3_1, conv4_1, conv5_1</b> (layers '0','5','10','19','28') and content at a single deeper layer, usually <b>conv4_2</b> (layer '21').</p>
+<div class="wrap"><table>
+<tr><th>Choice</th><th style="text-align:left">What you get</th></tr>
+<tr><td>Content at conv1/conv2</td><td style="text-align:left">Almost a pixel copy; style struggles to take hold</td></tr>
+<tr><td>Content at conv4_2</td><td style="text-align:left">Objects and layout kept, textures free to change</td></tr>
+<tr><td>Content at conv5</td><td style="text-align:left">Only rough layout survives; shapes get distorted</td></tr>
+<tr><td>Style, early layers only</td><td style="text-align:left">Fine color speckle, no brush structure</td></tr>
+<tr><td>Style, deep layers only</td><td style="text-align:left">Big blobs and motifs, colors drift</td></tr>
+<tr><td>Style, all five</td><td style="text-align:left">Coherent texture at every scale</td></tr>
+</table></div>
+<p><b>The logic:</b> content is about <i>what and where</i>, so one deep layer that keeps spatial layout but ignores exact pixels is ideal. Style is about <i>statistics at every scale</i>, so we sample the whole depth. Each style layer gets a weight w<sub>l</sub>; equal weights are a fine start, and raising the early ones gives finer grain while raising the later ones gives bolder strokes.</p>
+<div class="tip"><b>Practical detail.</b> Feed VGG images normalized with the ImageNet mean and std, because that is what it learned on. Divide each Gram matrix by C·H·W (or use mean, as in the code we studied) so big layers do not drown out small ones.</div>
+
+<h2><span>STEP 1</span>The three ingredients</h2>
+<p>A frozen VGG turns each image into feature maps at a chosen layer. Here that is 3 channels × 4 flattened positions. The content and style matrices are computed once; the generated one starts as a copy of the content.</p>
+<div class="mats">
+  <div class="mat"><h4 style="color:var(--c)">Content F<sub>c</sub></h4><div class="gr" id="mFc" style="grid-template-columns:repeat(4,1fr)"></div></div>
+  <div class="mat"><h4 style="color:var(--s)">Style F<sub>s</sub></h4><div class="gr" id="mFs" style="grid-template-columns:repeat(4,1fr)"></div></div>
+  <div class="mat"><h4 style="color:var(--g)">Generated F<sub>g</sub>(0)</h4><div class="gr" id="mFg" style="grid-template-columns:repeat(4,1fr)"></div></div>
+</div>
+
+<h2><span>STEP 2</span>The style fingerprint</h2>
+<p>Take the rows of F<sub>s</sub> and dot every row with every other row. That is G = F·Fᵀ.</p>
+<div class="eq">G₁₁ = 4+0+4+0 = 8      G₁₂ = 2+0+2+0 = 4
+G₁₃ = 0                 G₂₂ = 1+0+1+0 = 2
+G₂₃ = 0                 G₃₃ = 0+9+0+9 = 18</div>
+<div class="mats"><div class="mat" style="max-width:220px"><h4 style="color:var(--s)">Gram G<sub>s</sub> (fixed target)</h4><div class="gr" id="mGs" style="grid-template-columns:repeat(3,1fr)"></div></div>
+<div class="mat" style="max-width:220px"><h4 style="color:var(--g)">Gram G<sub>g</sub>(0)</h4><div class="gr" id="mGg" style="grid-template-columns:repeat(3,1fr)"></div></div></div>
+<div class="tip"><b>Key idea.</b> G<sub>s</sub> is computed once and never changes. G<sub>g</sub> is recomputed every iteration, because the generated pixels keep moving.</div>
+
+<h2><span>STEP 3</span>The starting losses</h2>
+<p>At iteration 0 the generated image equals the content image, so content loss is exactly 0. The style loss is the sum of squared differences between the two Gram matrices:</p>
+<div class="eq">36 + 0 + 81 + 0 + 144 + 81 + 81 + 81 + 16 = 520</div>
+<p>With α = β = 0.5, the total is 0.5·0 + 0.5·520 = <b>260</b>.</p>
+
+<h2><span>STEP 4</span>Now run the iterations</h2>
+<p>Drag the slider or press play. The image on the right starts as the content photo and gradually absorbs the painting's colors and swirls. The numbers underneath are the real losses from the worked example, recomputed at every step. <i>The picture is an illustration of the trend; the matrix math is exact.</i></p>
+
+<div class="lab">
+  <div class="imgs">
+    <div><canvas id="cC" width="120" height="120"></canvas>Content</div>
+    <div><canvas id="cS" width="120" height="120"></canvas>Style</div>
+    <div><canvas id="cG" width="120" height="120"></canvas>Generated</div>
+  </div>
+  <div class="ctl"><button id="play">▶ Play</button><button class="o" id="rst">Reset</button><input type="range" id="t" min="0" max="100" value="0"><span id="tv" style="width:64px;text-align:right">iter 0</span></div>
+  <div class="met">
+    <div>L content<b id="lc">0.00</b></div>
+    <div>L style<b id="ls">520.0</b></div>
+    <div>L total (α=β=½)<b id="lt">260.0</b></div>
+  </div>
+  <canvas id="chart"></canvas>
+</div>
+<div class="tip"><b>Watch for this.</b> Content loss climbs as the image drifts from the photo, while style loss falls, reaches a minimum, and then rises again if you push past the sweet spot. That dip is what an optimizer hunts for.</div>
+
+<h2><span>STEP 5</span>The results table</h2>
+<div class="wrap"><table>
+<tr><th>Fraction moved</th><th>L content</th><th>L style</th></tr>
+<tr><td>0</td><td>0.00</td><td>520.0</td></tr>
+<tr><td>0.25</td><td>2.27</td><td>415.2</td></tr>
+<tr><td>0.5</td><td>9.09</td><td>333.3</td></tr>
+<tr><td>1.0</td><td>36.38</td><td>396.0</td></tr>
+</table></div>
+<p>Content loss grows with the square of the distance moved (36.38 × 0.25² = 2.27). Style loss dips and then climbs, so the best trade-off sits in the middle. Real style transfer does the same dance in millions of dimensions, with gradients choosing each step instead of a straight line.</p>
+
+<h2><span>PART C</span>What you could do differently</h2>
+<p>Everything above is one recipe among many. Each knob below changes the look, the speed, or both, and each is a good student experiment.</p>
+<div class="cards">
+<div class="card"><b>Move the layers</b>Try content at conv3_2 or conv5_2, or style from only two blocks, and compare the results side by side.</div>
+<div class="card"><b>Reweight the layers</b>Give each style layer its own w<sub>l</sub>. Heavier early layers make finer grain; heavier late layers make bolder strokes.</div>
+<div class="card"><b>Tune α and β</b>The ratio sets the balance between photo and painting. Real runs use β far larger than α because raw style loss is tiny.</div>
+<div class="card"><b>Swap max pool for average pool</b>The original paper found average pooling gives smoother gradients and nicer images.</div>
+<div class="card"><b>Change the optimizer</b>Adam is easy; L-BFGS often converges in fewer steps. Start from noise instead of the content copy for more freedom.</div>
+<div class="card"><b>Add a smoothness term</b>A total-variation loss suppresses pixel noise and speckle in the result.</div>
+<div class="card"><b>Other statistics than Gram</b>Matching only per-channel mean and variance (as in AdaIN) captures much of style and is far cheaper.</div>
+<div class="card"><b>Train a feed-forward network</b>Fast style transfer trains a small CNN once per style so stylizing takes milliseconds, not hundreds of iterations.</div>
+<div class="card"><b>Other backbones</b>ResNets are strong classifiers but usually give worse style results than VGG. Nobody fully agrees why, which makes it a live question.</div>
+</div>
+<p>The deeper lesson: a network trained only to name objects quietly learned a usable description of color, texture and shape at every scale. Every layer's output is a different lens on the same picture, and style transfer is what happens when you let an image be reshaped until several lenses agree with two different sources.</p>
+
+<h2><span>TAKEAWAYS</span></h2>
+<p><b>1.</b> VGG stays frozen; only the pixels change.<br><b>2.</b> Content compares raw features and keeps layout. Style compares Gram matrices and discards layout.<br><b>3.</b> The style target is computed once; the generated Gram is recomputed every iteration.<br><b>4.</b> Many small steps are needed because each gradient step is local.</p>
+</main>
+<footer>22AM301 · Deep Learning · Style transfer workbook</footer>
+
+<script>
+const Fc=[[3,1,0,2],[0,2,3,1],[1,0,2,3]],Fs=[[2,0,2,0],[1,0,1,0],[0,3,0,3]],s7=Math.sqrt(7);
+const Ft=[[s7,0,s7,0],[s7,0,s7,0],[0,s7,0,s7]];
+const gram=F=>F.map(a=>F.map(b=>a.reduce((s,v,k)=>s+v*b[k],0)));
+const sq=(A,B)=>A.flat().reduce((s,v,i)=>s+(v-B.flat()[i])**2,0);
+const Gs=gram(Fs);
+const Fg=f=>Fc.map((r,i)=>r.map((v,j)=>v+f*(Ft[i][j]-v)));
+const loss=f=>{const F=Fg(f);return{c:sq(F,Fc),s:sq(gram(F),Gs)}};
+const css=n=>getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+function grid(id,M,col){const m=Math.max(...M.flat());document.getElementById(id).innerHTML=M.flat().map(v=>`<div style="background:${col};opacity:${(.3+.7*v/m).toFixed(2)}">${+v.toFixed(1)}</div>`).join('')}
+grid('mFc',Fc,css('--c'));grid('mFs',Fs,css('--s'));grid('mFg',Fc,css('--g'));grid('mGs',Gs,css('--s'));grid('mGg',gram(Fc),css('--g'));
+
+// procedural images
+const N=120,cont=new Float32Array(N*N*3),sty=new Float32Array(N*N*3),lum=new Float32Array(N*N);
+for(let y=0;y<N;y++)for(let x=0;x<N;x++){
+  const i=y*N+x;let r,g,b;const u=x/N,v=y/N;
+  r=255*(.98-.5*v);g=255*(.78-.35*v);b=255*(.55+.3*v);            // sky
+  const d=Math.hypot(u-.72,v-.28);if(d<.12){r=255;g=225;b=120}else if(d<.2){r=255;g=(g+225)/2;b=(b+150)/2}
+  const h1=.62+.06*Math.sin(u*7),h2=.74+.05*Math.sin(u*5+2);
+  if(v>h1){r=70;g=130;b=90}if(v>h2){r=40;g=95;b=65}
+  if(u>.14&&u<.2&&v>.5&&v<.74){r=95;g=65;b=45}
+  if(Math.hypot(u-.17,v-.44)<.11){r=35;g=110;b=55}
+  cont.set([r,g,b],i*3);lum[i]=(.3*r+.59*g+.11*b)/255;
+  const w=Math.sin(u*9+3*Math.sin(v*7+u*3))+Math.sin(v*11+2*Math.sin(u*5));
+  const a=(w+2)/4;
+  sty.set([25+60*a+180*Math.max(0,Math.sin(u*14+v*9+w)),45+110*a+120*Math.max(0,Math.sin(w*2)),90+150*(1-a)],i*3);
+}
+function draw(cv,fn){const c=cv.getContext('2d'),im=c.createImageData(N,N);for(let i=0;i<N*N;i++){const p=fn(i);im.data.set([p[0],p[1],p[2],255],i*4)}c.putImageData(im,0,0)}
+function gen(f){return i=>{
+  const x=i%N,y=(i/N|0),wob=f*4,xs=Math.min(N-1,Math.max(0,Math.round(x+wob*Math.sin(y*.15+f*6)))),j=y*N+xs;
+  const k=Math.min(1,f*1.6),L=.55+.9*lum[i];
+  return[0,1,2].map(c=>(1-k)*cont[j*3+c]+k*Math.min(255,sty[i*3+c]*L))}}
+draw(document.getElementById('cC'),i=>[cont[i*3],cont[i*3+1],cont[i*3+2]]);
+draw(document.getElementById('cS'),i=>[sty[i*3],sty[i*3+1],sty[i*3+2]]);
+const hero=document.getElementById('heroC'),hc=hero.getContext('2d'),tmp=document.createElement('canvas');tmp.width=tmp.height=N;
+function heroFrame(f){draw(tmp,gen(f));hc.imageSmoothingEnabled=true;hc.drawImage(tmp,0,0,120,120,0,0,130,130);hc.drawImage(tmp,0,0,120,120,130,0,130,130)}
+
+const T=document.getElementById('t'),cg=document.getElementById('cG'),ch=document.getElementById('chart');
+function chart(f){
+  const dpr=devicePixelRatio||1,W=ch.clientWidth,H=ch.clientHeight;ch.width=W*dpr;ch.height=H*dpr;
+  const c=ch.getContext('2d');c.scale(dpr,dpr);c.clearRect(0,0,W,H);
+  const pts=[...Array(101)].map((_,k)=>loss(k/100)),mc=Math.max(...pts.map(p=>p.c)),ms=520,pad=24;
+  const X=k=>pad+k/100*(W-2*pad),Yc=v=>H-pad-v/mc*(H-2*pad),Ys=v=>H-pad-v/ms*(H-2*pad);
+  c.strokeStyle=css('--line');c.beginPath();c.moveTo(pad,H-pad);c.lineTo(W-pad,H-pad);c.stroke();
+  [['c',Yc,css('--c')],['s',Ys,css('--s')]].forEach(([key,Y,col])=>{c.strokeStyle=col;c.lineWidth=2.5;c.beginPath();pts.forEach((p,k)=>k?c.lineTo(X(k),Y(p[key])):c.moveTo(X(k),Y(p[key])));c.stroke()});
+  const k=f*100;c.strokeStyle=css('--g');c.lineWidth=1.5;c.setLineDash([4,4]);c.beginPath();c.moveTo(X(k),pad/2);c.lineTo(X(k),H-pad);c.stroke();c.setLineDash([]);
+  c.font='11px system-ui';c.fillStyle=css('--c');c.fillText('content loss',pad,14);c.fillStyle=css('--s');c.fillText('style loss',pad+80,14);
+  c.fillStyle=css('--sub');c.fillText('iteration →',W-pad-60,H-6);
+}
+function upd(){const t=+T.value,f=t/100,L=loss(f);
+  document.getElementById('tv').textContent='iter '+t;
+  document.getElementById('lc').textContent=L.c.toFixed(2);document.getElementById('ls').textContent=L.s.toFixed(1);
+  document.getElementById('lt').textContent=(.5*L.c+.5*L.s).toFixed(1);
+  draw(cg,gen(f));chart(f);grid('mFg',Fg(f),css('--g'));grid('mGg',gram(Fg(f)),css('--g'))}
+T.oninput=upd;upd();
+let tm=null;const P=document.getElementById('play');
+P.onclick=()=>{if(tm){clearInterval(tm);tm=null;P.textContent='▶ Play';return}
+  if(+T.value>=100)T.value=0;P.textContent='❚❚ Pause';
+  tm=setInterval(()=>{if(+T.value>=100){clearInterval(tm);tm=null;P.textContent='▶ Play';return}T.value=+T.value+1;upd()},80)};
+document.getElementById('rst').onclick=()=>{clearInterval(tm);tm=null;P.textContent='▶ Play';T.value=0;upd()};
+let hf=0,hd=1;setInterval(()=>{hf+=hd*.02;if(hf>=1||hf<=0)hd*=-1;heroFrame(Math.min(1,Math.max(0,hf)))},90);heroFrame(0);
+addEventListener('resize',()=>chart(+T.value/100));
+
+// VGG19 anatomy
+(function(){
+  const blocks=[[64,64],[128,128],[256,256,256,256],[512,512,512,512],[512,512,512,512]];
+  const STY=['conv1_1','conv2_1','conv3_1','conv4_1','conv5_1'],fmt=n=>n.toLocaleString();
+  let cin=3,size=224,rf=1,jump=1,idx=0,rows='<tr><th style="text-align:left">Layer</th><th>Idx</th><th>In→Out</th><th>Filter</th><th>Output</th><th>Params</th><th>RF</th></tr>',tot=0;
+  blocks.forEach((b,bi)=>{
+    b.forEach((cout,ci)=>{
+      const nm=`conv${bi+1}_${ci+1}`,p=9*cin*cout+cout;tot+=p;rf+=2*jump;
+      const cls=nm==='conv4_2'?'ct':STY.includes(nm)?'st':'';
+      rows+=`<tr class="${cls}"><td style="text-align:left"><b>${nm}</b></td><td>${idx}</td><td>${cin}→${cout}</td><td>3×3×${cin}</td><td>${size}×${size}×${cout}</td><td>${fmt(p)}</td><td>${rf}</td></tr>`;
+      cin=cout;idx+=2});
+    rf+=jump;jump*=2;size/=2;
+    rows+=`<tr class="pool"><td style="text-align:left">pool${bi+1} (2×2 max)</td><td>${idx}</td><td>${cin}</td><td>2×2</td><td>${size}×${size}×${cin}</td><td>0</td><td>${rf}</td></tr>`;idx+=1});
+  rows+=`<tr><td style="text-align:left"><b>Total conv</b></td><td></td><td></td><td></td><td></td><td><b>${fmt(tot)}</b></td><td></td></tr>`;
+  document.getElementById('vt').innerHTML=rows;
+  const S=[['Input',224,3],['Block 1',224,64],['Block 2',112,128],['Block 3',56,256],['Block 4',28,512],['Block 5',14,512],['pool5',7,512]];
+  const cols=['#9AA0B5','#3E7CD9','#2FA58F','#8BB93A','#E0A030','#D8563E','#8E4BC0'];
+  document.getElementById('slabs').innerHTML=S.map((s,i)=>`<div class="sl"><i style="height:${Math.max(10,s[1]*.6)}px;width:${6+s[2]/512*30}px;background:${cols[i]}"></i>${s[0]}<br>${s[1]}²·${s[2]}</div>`).join('');
+})();
+
+// layer explorer
+const LAY=[
+ {n:'Block 1',id:"conv1_1 · idx 0",cell:1,shape:'224×224×64',g:'64×64',see:'Edges, color blobs, simple gradients. Nearly every pixel is still visible.',use:['s']},
+ {n:'Block 2',id:"conv2_1 · idx 5",cell:3,shape:'112×112×128',g:'128×128',see:'Corners, small textures, repeating tiny patterns.',use:['s']},
+ {n:'Block 3',id:"conv3_1 · idx 10",cell:6,shape:'56×56×256',g:'256×256',see:'Fabric, fur, brush-stroke motifs, simple shapes.',use:['s']},
+ {n:'Block 4',id:"conv4_1 idx 19 · conv4_2 idx 21",cell:12,shape:'28×28×512',g:'512×512',see:'Object parts: wheels, eyes, windows. Layout kept, exact pixels forgotten.',use:['s','c']},
+ {n:'Block 5',id:"conv5_1 · idx 28",cell:24,shape:'14×14×512',g:'512×512',see:'Whole objects and scene layout. Very coarse, highly abstract.',use:['s']}];
+const pl=document.getElementById('pills');
+LAY.forEach((L,i)=>{const b=document.createElement('button');b.className='pill';b.textContent=L.n;b.onclick=()=>show(i);pl.appendChild(b)});
+function show(i){const L=LAY[i];[...pl.children].forEach((b,k)=>b.classList.toggle('on',k===i));
+  const cv=document.getElementById('lyC'),c=cv.getContext('2d'),im=c.createImageData(N,N),k=L.cell;
+  for(let by=0;by<N;by+=k)for(let bx=0;bx<N;bx+=k){let r=0,g=0,b=0,n=0;
+    for(let y=by;y<Math.min(N,by+k);y++)for(let x=bx;x<Math.min(N,bx+k);x++){const p=(y*N+x)*3;r+=cont[p];g+=cont[p+1];b+=cont[p+2];n++}
+    for(let y=by;y<Math.min(N,by+k);y++)for(let x=bx;x<Math.min(N,bx+k);x++)im.data.set([r/n,g/n,b/n,255],(y*N+x)*4)}
+  c.putImageData(im,0,0);
+  document.getElementById('lyT').innerHTML=(L.use.includes('c')?'<span class="tag c">content here</span>':'')+(L.use.includes('s')?'<span class="tag s">style here</span>':'')+
+   `<br><b>${L.id}</b><br>Output shape (224 input): <b>${L.shape}</b><br>Gram matrix: <b>${L.g}</b><br>${L.see}<br><i>The picture shows how much spatial detail survives at this depth.</i>`}
+show(0);
+</script>
+</body>
+</html>

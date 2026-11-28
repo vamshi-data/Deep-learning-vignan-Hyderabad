@@ -1,0 +1,1191 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>CNN Workbook — AlexNet & ZFNet</title>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;600&family=IBM+Plex+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg: #0f1117;
+  --surface: #181c27;
+  --surface2: #1e2335;
+  --border: #2a3050;
+  --accent: #4f8ef7;
+  --accent2: #7c5df0;
+  --green: #29d47c;
+  --yellow: #f5c842;
+  --red: #f76060;
+  --text: #d8dff0;
+  --muted: #6b7599;
+  --mono: 'IBM Plex Mono', monospace;
+  --sans: 'IBM Plex Sans', sans-serif;
+  box-sizing: border-box;
+  padding-top: env(safe-area-inset-top, 0px);
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+}
+@media (prefers-color-scheme: light) {
+  :root:not([data-theme="dark"]) {
+    --bg: #f0f2f8;
+    --surface: #ffffff;
+    --surface2: #eaedf7;
+    --border: #c8cfea;
+    --text: #1a1f36;
+    --muted: #6b7599;
+  }
+}
+*, *::before, *::after { box-sizing: inherit; }
+body {
+  margin: 0; background: var(--bg); color: var(--text);
+  font-family: var(--sans); font-size: 15px; line-height: 1.6;
+}
+header {
+  background: var(--surface); border-bottom: 1px solid var(--border);
+  padding: 18px 28px; display: flex; align-items: center; gap: 16px;
+  position: sticky; top: env(safe-area-inset-top, 0px); z-index: 100;
+}
+header .logo { font-family: var(--mono); font-size: 11px; color: var(--accent); letter-spacing: .12em; font-weight: 600; }
+header h1 { margin: 0; font-size: 16px; font-weight: 600; }
+header .sub { color: var(--muted); font-size: 12px; font-family: var(--mono); }
+.progress-bar { height: 3px; background: var(--border); margin: 0; }
+.progress-fill { height: 3px; background: linear-gradient(90deg, var(--accent), var(--accent2)); width: 0%; transition: width .4s; }
+
+.tabs { display: flex; gap: 2px; background: var(--surface); border-bottom: 1px solid var(--border); padding: 0 24px; overflow-x: auto; }
+.tab { padding: 12px 20px; cursor: pointer; font-size: 13px; font-weight: 500; border-bottom: 2px solid transparent; color: var(--muted); white-space: nowrap; transition: all .2s; font-family: var(--mono); }
+.tab:hover { color: var(--text); }
+.tab.active { color: var(--accent); border-bottom-color: var(--accent); }
+
+.page { display: none; max-width: 860px; margin: 0 auto; padding: 28px 24px 60px; }
+.page.active { display: block; }
+
+h2 { font-size: 22px; font-weight: 600; margin: 0 0 6px; }
+h3 { font-size: 15px; font-weight: 600; color: var(--accent); margin: 24px 0 10px; font-family: var(--mono); }
+.intro-box { background: var(--surface); border: 1px solid var(--border); border-left: 3px solid var(--accent); border-radius: 6px; padding: 16px 20px; margin: 16px 0; font-size: 14px; }
+.intro-box b { color: var(--accent); }
+
+/* Architecture Diagram */
+.arch-diagram { background: var(--surface); border: 1px solid var(--border); border-radius: 8px; padding: 20px; margin: 16px 0; overflow-x: auto; }
+.arch-flow { display: flex; align-items: center; gap: 0; min-width: 600px; }
+.layer-box { text-align: center; flex-shrink: 0; }
+.layer-rect { border-radius: 4px; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 6px 10px; min-width: 72px; cursor: default; transition: transform .15s; }
+.layer-rect:hover { transform: translateY(-2px); }
+.lr-input  { background: #1a2040; border: 2px solid var(--accent); }
+.lr-conv   { background: #1a2840; border: 2px solid #29d47c; }
+.lr-pool   { background: #221a40; border: 2px solid var(--accent2); }
+.lr-fc     { background: #2a1a20; border: 2px solid var(--yellow); }
+.lr-out    { background: #2a2020; border: 2px solid var(--red); }
+.layer-rect .lname { font-family: var(--mono); font-size: 9px; font-weight: 600; color: var(--muted); letter-spacing: .08em; }
+.layer-rect .lshape { font-family: var(--mono); font-size: 10px; font-weight: 600; color: var(--text); margin-top: 2px; }
+.layer-rect .lparams { font-family: var(--mono); font-size: 8px; color: var(--muted); margin-top: 1px; }
+.arrow { color: var(--border); font-size: 18px; margin: 0 4px; padding-top: 4px; }
+
+/* Fill-in blanks */
+.section-card { background: var(--surface); border: 1px solid var(--border); border-radius: 8px; padding: 20px 24px; margin: 16px 0; }
+.section-card.correct { border-color: var(--green); }
+.section-card.wrong   { border-color: var(--red); }
+
+.formula-block { background: var(--surface2); border: 1px solid var(--border); border-radius: 6px; padding: 14px 18px; font-family: var(--mono); font-size: 13px; margin: 12px 0; line-height: 2; }
+.formula-block .var { color: var(--yellow); }
+.formula-block .op  { color: var(--accent); }
+
+.blank {
+  display: inline-block;
+  background: var(--surface2);
+  border: 1.5px dashed var(--accent);
+  border-radius: 4px;
+  padding: 1px 6px;
+  min-width: 52px;
+  text-align: center;
+  font-family: var(--mono);
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all .15s;
+  color: transparent;
+  position: relative;
+}
+.blank.revealed { color: var(--green); border-style: solid; border-color: var(--green); background: rgba(41,212,124,.08); }
+.blank.wrong-ans { color: var(--red); border-color: var(--red); background: rgba(247,96,96,.08); }
+
+input.fill {
+  background: var(--surface2); border: 1.5px dashed var(--accent);
+  border-radius: 4px; padding: 2px 8px;
+  min-width: 70px; width: 80px;
+  font-family: var(--mono); font-size: 13px; font-weight: 600;
+  color: var(--text); text-align: center; outline: none; transition: all .15s;
+}
+input.fill:focus { border-style: solid; border-color: var(--accent); background: rgba(79,142,247,.07); }
+input.fill.correct { border-color: var(--green); color: var(--green); background: rgba(41,212,124,.08); }
+input.fill.wrong   { border-color: var(--red);   color: var(--red);   background: rgba(247,96,96,.08); }
+
+/* Matrix */
+.matrix-wrap { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin: 12px 0; }
+.matrix { display: inline-grid; gap: 2px; border-left: 2px solid var(--muted); border-right: 2px solid var(--muted); padding: 6px 8px; }
+.matrix .cell { background: var(--surface2); border: 1px solid var(--border); border-radius: 3px; width: 34px; height: 34px; display: flex; align-items: center; justify-content: center; font-family: var(--mono); font-size: 12px; font-weight: 600; }
+.matrix .cell.hi { background: rgba(79,142,247,.18); border-color: var(--accent); color: var(--accent); }
+.matrix .cell.filt { background: rgba(41,212,124,.15); border-color: var(--green); color: var(--green); }
+.matrix .cell.out { background: rgba(245,200,66,.15); border-color: var(--yellow); color: var(--yellow); }
+.matrix-label { font-family: var(--mono); font-size: 10px; color: var(--muted); text-align: center; margin-top: 4px; letter-spacing: .06em; }
+.mat-op { font-size: 22px; color: var(--muted); align-self: center; }
+
+/* Table */
+.arch-table { width: 100%; border-collapse: collapse; font-family: var(--mono); font-size: 12px; margin: 12px 0; }
+.arch-table th { background: var(--surface2); border: 1px solid var(--border); padding: 8px 12px; color: var(--muted); font-weight: 600; text-align: left; }
+.arch-table td { border: 1px solid var(--border); padding: 8px 12px; }
+.arch-table tr:nth-child(even) td { background: rgba(255,255,255,.02); }
+.arch-table td.gap-cell { padding: 4px 8px; }
+.arch-table tr.layer-conv td { color: var(--green); }
+.arch-table tr.layer-pool td { color: #a799f5; }
+.arch-table tr.layer-fc   td { color: var(--yellow); }
+
+/* Buttons */
+.btn { display: inline-flex; align-items: center; gap: 6px; padding: 8px 16px; border-radius: 5px; border: none; cursor: pointer; font-family: var(--sans); font-size: 13px; font-weight: 600; transition: all .15s; }
+.btn-primary { background: var(--accent); color: #fff; }
+.btn-primary:hover { opacity: .88; }
+.btn-outline { background: transparent; border: 1.5px solid var(--border); color: var(--text); }
+.btn-outline:hover { border-color: var(--accent); color: var(--accent); }
+.btn-green  { background: var(--green); color: #000; }
+.btn-green:hover { opacity: .88; }
+.btn-row { display: flex; gap: 10px; flex-wrap: wrap; margin: 16px 0 4px; }
+
+/* Feedback */
+.feedback { display: none; align-items: center; gap: 8px; padding: 10px 14px; border-radius: 6px; font-size: 13px; margin: 10px 0; }
+.feedback.show { display: flex; }
+.feedback.ok  { background: rgba(41,212,124,.12); border: 1px solid var(--green); color: var(--green); }
+.feedback.err { background: rgba(247,96,96,.12);  border: 1px solid var(--red);   color: var(--red); }
+
+/* Score panel */
+.score-panel { background: var(--surface); border: 1px solid var(--border); border-radius: 8px; padding: 16px 20px; display: flex; align-items: center; gap: 24px; margin: 16px 0; }
+.score-num { font-family: var(--mono); font-size: 36px; font-weight: 600; color: var(--accent); }
+.score-label { color: var(--muted); font-size: 12px; }
+
+/* Legend */
+.legend { display: flex; gap: 16px; flex-wrap: wrap; margin: 10px 0; }
+.legend-item { display: flex; align-items: center; gap: 6px; font-size: 12px; color: var(--muted); }
+.legend-dot { width: 10px; height: 10px; border-radius: 2px; }
+
+.note { font-size: 12px; color: var(--muted); margin: 6px 0; }
+.highlight { color: var(--accent); font-weight: 600; }
+.badge { display: inline-block; padding: 2px 8px; border-radius: 12px; font-family: var(--mono); font-size: 10px; font-weight: 600; }
+.badge-conv { background: rgba(41,212,124,.15); color: var(--green); }
+.badge-pool { background: rgba(124,93,240,.15); color: var(--accent2); }
+.badge-fc   { background: rgba(245,200,66,.15); color: var(--yellow); }
+
+.divider { border: none; border-top: 1px solid var(--border); margin: 24px 0; }
+
+/* Conv animation visual */
+.conv-visual { position: relative; display: inline-block; }
+.window-highlight { position: absolute; border: 2px solid var(--accent); border-radius: 2px; background: rgba(79,142,247,.12); pointer-events: none; }
+
+/* Summary table blanks */
+.stb input { width: 90px; }
+
+@media (max-width: 600px) {
+  .arch-flow { gap: 0; }
+  .layer-rect { min-width: 54px; padding: 4px 6px; }
+  header { padding: 12px 16px; }
+  .page { padding: 20px 14px 60px; }
+  .section-card { padding: 14px 16px; }
+}
+</style>
+</head>
+<body>
+
+<header>
+  <div>
+    <div class="logo">DEEP LEARNING WORKBOOK</div>
+    <h1>AlexNet &amp; ZFNet — Fill in the Architecture</h1>
+    <div class="sub">B.Tech III Year · Data Science · CNN Series</div>
+  </div>
+</header>
+<div class="progress-bar"><div class="progress-fill" id="pbar"></div></div>
+
+<div class="tabs">
+  <div class="tab active" onclick="showTab(0)">1 · Filters, Stride &amp; Pooling</div>
+  <div class="tab" onclick="showTab(1)">2 · AlexNet Layers</div>
+  <div class="tab" onclick="showTab(2)">3 · ZFNet Layers</div>
+  <div class="tab" onclick="showTab(3)">4 · Summary Table</div>
+  <div class="tab" onclick="showTab(4)">5 · Score</div>
+</div>
+
+<!-- ═══════════════════════════════════════════════════════ PAGE 0 -->
+<div class="page active" id="page0">
+  <h2>Filters, Stride &amp; Pooling — Visual Guide</h2>
+  <p class="note" style="font-size:14px">Understand these three ideas and CNN architectures become easy. Click the buttons to animate each concept.</p>
+
+  <!-- ── SECTION A: What is a Filter ── -->
+  <div class="section-card">
+    <h3>① WHAT IS A FILTER (KERNEL)?</h3>
+    <p style="font-size:13px; line-height:1.8">
+      A <b style="color:var(--green)">filter</b> is a small grid of numbers (weights). It slides across the input image and at every position computes a <b>dot product</b> — multiply each filter value by the image value it sits on, then add them all up. The result is one number in the output (called a <b>feature map</b>).
+    </p>
+    <div class="intro-box" style="font-size:13px; margin:10px 0">
+      💡 <b>Real-world analogy:</b> Imagine shining a small torch (the filter) across a dark photo. At each position the torch reveals a small patch. How bright that patch looks through a coloured lens (the filter weights) gives you one output number.
+    </div>
+
+    <!-- Static filter types -->
+    <p style="font-size:12px; color:var(--muted); margin:12px 0 6px">Three common filter patterns and what they detect:</p>
+    <div style="display:flex; gap:16px; flex-wrap:wrap; margin-bottom:12px">
+      <div style="text-align:center">
+        <div class="matrix" style="grid-template-columns:repeat(3,32px)">
+          <div class="cell filt">-1</div><div class="cell filt">0</div><div class="cell filt">1</div>
+          <div class="cell filt">-2</div><div class="cell filt">0</div><div class="cell filt">2</div>
+          <div class="cell filt">-1</div><div class="cell filt">0</div><div class="cell filt">1</div>
+        </div>
+        <div class="matrix-label">Vertical Edge<br>detector</div>
+      </div>
+      <div style="text-align:center">
+        <div class="matrix" style="grid-template-columns:repeat(3,32px)">
+          <div class="cell filt">-1</div><div class="cell filt">-2</div><div class="cell filt">-1</div>
+          <div class="cell filt">0</div><div class="cell filt">0</div><div class="cell filt">0</div>
+          <div class="cell filt">1</div><div class="cell filt">2</div><div class="cell filt">1</div>
+        </div>
+        <div class="matrix-label">Horizontal Edge<br>detector</div>
+      </div>
+      <div style="text-align:center">
+        <div class="matrix" style="grid-template-columns:repeat(3,32px)">
+          <div class="cell filt" style="font-size:10px">1/9</div><div class="cell filt" style="font-size:10px">1/9</div><div class="cell filt" style="font-size:10px">1/9</div>
+          <div class="cell filt" style="font-size:10px">1/9</div><div class="cell filt" style="font-size:10px">1/9</div><div class="cell filt" style="font-size:10px">1/9</div>
+          <div class="cell filt" style="font-size:10px">1/9</div><div class="cell filt" style="font-size:10px">1/9</div><div class="cell filt" style="font-size:10px">1/9</div>
+        </div>
+        <div class="matrix-label">Blur / Smooth<br>filter</div>
+      </div>
+    </div>
+    <p style="font-size:12px; color:var(--muted)">In CNNs, <b>the network learns these values automatically</b> during training via backpropagation. We do not hand-design them — that's the whole point.</p>
+  </div>
+
+  <!-- ── SECTION B: How filter is trained ── -->
+  <div class="section-card">
+    <h3>② HOW ARE FILTER WEIGHTS TRAINED?</h3>
+    <div style="display:flex; gap:10px; flex-wrap:wrap; margin:10px 0">
+      <div style="flex:1; min-width:200px; background:var(--surface2); border-radius:6px; padding:12px; border:1px solid var(--border)">
+        <div style="font-family:var(--mono); font-size:10px; color:var(--accent); margin-bottom:6px">STEP 1 — INITIALISE</div>
+        <p style="font-size:12px; margin:0">Filter weights start as small <b>random numbers</b> (e.g. 0.01, −0.03, 0.07…). The network knows nothing yet.</p>
+        <div class="matrix" style="grid-template-columns:repeat(3,30px); margin-top:8px">
+          <div class="cell" style="font-size:10px; color:var(--muted)">0.01</div><div class="cell" style="font-size:10px; color:var(--muted)">-0.03</div><div class="cell" style="font-size:10px; color:var(--muted)">0.07</div>
+          <div class="cell" style="font-size:10px; color:var(--muted)">-0.02</div><div class="cell" style="font-size:10px; color:var(--muted)">0.05</div><div class="cell" style="font-size:10px; color:var(--muted)">-0.01</div>
+          <div class="cell" style="font-size:10px; color:var(--muted)">0.04</div><div class="cell" style="font-size:10px; color:var(--muted)">-0.06</div><div class="cell" style="font-size:10px; color:var(--muted)">0.02</div>
+        </div>
+      </div>
+      <div style="flex:1; min-width:200px; background:var(--surface2); border-radius:6px; padding:12px; border:1px solid var(--border)">
+        <div style="font-family:var(--mono); font-size:10px; color:var(--yellow); margin-bottom:6px">STEP 2 — FORWARD PASS</div>
+        <p style="font-size:12px; margin:0">The filter slides over the image → produces a feature map → feeds into the final prediction (e.g. "cat" or "dog").</p>
+      </div>
+      <div style="flex:1; min-width:200px; background:var(--surface2); border-radius:6px; padding:12px; border:1px solid var(--border)">
+        <div style="font-family:var(--mono); font-size:10px; color:var(--red); margin-bottom:6px">STEP 3 — LOSS</div>
+        <p style="font-size:12px; margin:0">The prediction is compared to the true label. The difference is the <b>loss</b> (e.g. predicted "dog" but true label is "cat" → high loss).</p>
+      </div>
+      <div style="flex:1; min-width:200px; background:var(--surface2); border-radius:6px; padding:12px; border:1px solid var(--border)">
+        <div style="font-family:var(--mono); font-size:10px; color:var(--green); margin-bottom:6px">STEP 4 — BACKPROP</div>
+        <p style="font-size:12px; margin:0">The gradient of the loss flows <b>backwards</b> through the network. Each filter weight is nudged slightly in the direction that reduces the loss.</p>
+        <div class="matrix" style="grid-template-columns:repeat(3,30px); margin-top:8px">
+          <div class="cell filt" style="font-size:10px">-0.98</div><div class="cell filt" style="font-size:10px">0.02</div><div class="cell filt" style="font-size:10px">0.97</div>
+          <div class="cell filt" style="font-size:10px">-1.9</div><div class="cell filt" style="font-size:10px">0.01</div><div class="cell filt" style="font-size:10px">1.9</div>
+          <div class="cell filt" style="font-size:10px">-0.97</div><div class="cell filt" style="font-size:10px">0.01</div><div class="cell filt" style="font-size:10px">0.98</div>
+        </div>
+      </div>
+    </div>
+    <p style="font-size:12px; color:var(--muted)">Repeat steps 2–4 for thousands of images. The filter gradually becomes a <b>vertical edge detector</b> (shown above) — <i>entirely by itself</i>.</p>
+  </div>
+
+  <!-- ── SECTION C: Animated Convolution ── -->
+  <div class="section-card">
+    <h3>③ CONVOLUTION ANIMATION — Filter Sliding (Stride 1)</h3>
+    <p style="font-size:13px">A <b>3×3 filter</b> slides across a <b>5×5 input</b> one step at a time. Watch the active window (blue), the filter (green), and the output cell being filled (yellow).</p>
+    <div style="display:flex; gap:24px; align-items:flex-start; flex-wrap:wrap; margin:16px 0">
+      <div>
+        <div style="font-family:var(--mono); font-size:10px; color:var(--muted); margin-bottom:6px">INPUT IMAGE (5×5)</div>
+        <div id="conv-input" style="display:grid; grid-template-columns:repeat(5,44px); gap:3px"></div>
+        <div class="matrix-label">pixel values</div>
+      </div>
+      <div style="display:flex; flex-direction:column; align-items:center; justify-content:center; gap:6px; padding-top:30px">
+        <div style="font-size:22px; color:var(--muted)">⊛</div>
+        <div style="font-family:var(--mono); font-size:10px; color:var(--muted)">conv</div>
+      </div>
+      <div>
+        <div style="font-family:var(--mono); font-size:10px; color:var(--green); margin-bottom:6px">FILTER (3×3) — learnable weights</div>
+        <div id="conv-filter" style="display:grid; grid-template-columns:repeat(3,44px); gap:3px"></div>
+        <div class="matrix-label">these weights are trained</div>
+      </div>
+      <div style="display:flex; flex-direction:column; align-items:center; justify-content:center; gap:6px; padding-top:30px">
+        <div style="font-size:22px; color:var(--muted)">=</div>
+      </div>
+      <div>
+        <div style="font-family:var(--mono); font-size:10px; color:var(--yellow); margin-bottom:6px">OUTPUT FEATURE MAP (3×3)</div>
+        <div id="conv-output" style="display:grid; grid-template-columns:repeat(3,44px); gap:3px"></div>
+        <div class="matrix-label">result of convolution</div>
+      </div>
+    </div>
+    <div id="conv-calc" style="background:var(--surface2); border:1px solid var(--border); border-radius:6px; padding:12px 16px; font-family:var(--mono); font-size:12px; min-height:48px; margin:8px 0; color:var(--text)">Press Play to start</div>
+    <div class="btn-row">
+      <button class="btn btn-primary" id="conv-play-btn" onclick="convPlay()">▶ Play Animation</button>
+      <button class="btn btn-outline" onclick="convReset()">↺ Reset</button>
+    </div>
+  </div>
+
+  <!-- ── SECTION D: Stride ── -->
+  <div class="section-card">
+    <h3>④ WHAT IS STRIDE?</h3>
+    <p style="font-size:13px"><b style="color:var(--yellow)">Stride</b> = how many steps the filter jumps between positions. Stride 1 = move 1 pixel. Stride 2 = skip 1 pixel. Larger stride → smaller output.</p>
+    <div style="display:flex; gap:20px; flex-wrap:wrap; margin:12px 0">
+      <div style="flex:1; min-width:220px">
+        <div style="font-family:var(--mono); font-size:10px; color:var(--accent); margin-bottom:8px">STRIDE = 1 (step by step)</div>
+        <div style="display:grid; grid-template-columns:repeat(5,36px); gap:2px" id="stride1-grid"></div>
+        <div class="matrix-label">Output: 3×3 = 9 positions</div>
+        <div id="stride1-pos" style="font-family:var(--mono); font-size:11px; color:var(--green); margin-top:6px">Position 1/9</div>
+      </div>
+      <div style="flex:1; min-width:220px">
+        <div style="font-family:var(--mono); font-size:10px; color:var(--yellow); margin-bottom:8px">STRIDE = 2 (skip every other)</div>
+        <div style="display:grid; grid-template-columns:repeat(5,36px); gap:2px" id="stride2-grid"></div>
+        <div class="matrix-label">Output: 2×2 = 4 positions</div>
+        <div id="stride2-pos" style="font-family:var(--mono); font-size:11px; color:var(--yellow); margin-top:6px">Position 1/4</div>
+      </div>
+    </div>
+    <div class="btn-row">
+      <button class="btn btn-primary" onclick="strideAnim()">▶ Animate Both</button>
+      <button class="btn btn-outline" onclick="strideReset()">↺ Reset</button>
+    </div>
+    <div class="formula-block" style="margin-top:12px">
+      Output size = floor( ( <span class="var">N</span> − <span class="var">F</span> + 2<span class="var">P</span> ) / <span class="var">S</span> ) + 1
+      <br><span style="color:var(--muted); font-size:11px">Stride 1: (5−3+0)/1+1 = 3 &nbsp;|&nbsp; Stride 2: (5−3+0)/2+1 = 2</span>
+    </div>
+  </div>
+
+  <!-- ── SECTION E: Pooling ── -->
+  <div class="section-card">
+    <h3>⑤ WHAT IS POOLING? (NO LEARNABLE WEIGHTS)</h3>
+    <div class="intro-box" style="border-left-color:var(--accent2); font-size:13px; margin-bottom:12px">
+      🔑 <b>Key fact:</b> Pooling has <b style="color:var(--red)">ZERO trainable parameters</b>. It is a fixed mathematical operation — it just picks the max (or average) from a region. There is nothing to learn, nothing to train. That is why pooling layers always show <b>params = 0</b> in architecture tables.
+    </div>
+    <p style="font-size:13px"><b>Why do we need pooling?</b> To reduce the spatial size of feature maps, making the network faster and less prone to overfitting — while keeping the most important features.</p>
+
+    <!-- Animated pooling -->
+    <div style="display:flex; gap:24px; flex-wrap:wrap; margin:14px 0; align-items:flex-start">
+      <div>
+        <div style="font-family:var(--mono); font-size:10px; color:var(--muted); margin-bottom:6px">BEFORE POOLING (4×4)</div>
+        <div id="pool-input" style="display:grid; grid-template-columns:repeat(4,44px); gap:3px"></div>
+      </div>
+      <div style="padding-top:50px; font-size:22px; color:var(--muted)">→</div>
+      <div>
+        <div style="font-family:var(--mono); font-size:10px; color:var(--accent2); margin-bottom:6px">AFTER 2×2 MAX POOL (2×2)</div>
+        <div id="pool-output" style="display:grid; grid-template-columns:repeat(2,44px); gap:3px"></div>
+        <div class="matrix-label" style="color:var(--accent2)">Parameters = 0</div>
+      </div>
+      <div style="flex:1; min-width:160px; padding-top:10px">
+        <div id="pool-explain" style="background:var(--surface2); border:1px solid var(--border); border-radius:6px; padding:12px; font-size:12px; font-family:var(--mono); min-height:80px; color:var(--text)">Press Play to see each 2×2 region</div>
+      </div>
+    </div>
+    <div class="btn-row">
+      <button class="btn btn-primary" onclick="poolPlay()">▶ Animate Pooling</button>
+      <button class="btn btn-outline" onclick="poolReset()">↺ Reset</button>
+    </div>
+
+    <!-- Comparison -->
+    <div style="display:flex; gap:12px; flex-wrap:wrap; margin-top:16px">
+      <div style="flex:1; min-width:180px; background:rgba(41,212,124,.08); border:1px solid var(--green); border-radius:6px; padding:12px">
+        <div style="font-family:var(--mono); font-size:10px; color:var(--green); margin-bottom:6px">MAX POOLING</div>
+        <p style="font-size:12px; margin:0">Takes the <b>largest</b> value. Best at detecting <i>whether</i> a feature is present. Most common in CNNs.</p>
+      </div>
+      <div style="flex:1; min-width:180px; background:rgba(79,142,247,.08); border:1px solid var(--accent); border-radius:6px; padding:12px">
+        <div style="font-family:var(--mono); font-size:10px; color:var(--accent); margin-bottom:6px">AVERAGE POOLING</div>
+        <p style="font-size:12px; margin:0">Takes the <b>mean</b> value. Smoother — used in GoogLeNet and modern architectures before the FC layer.</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- ── SECTION F: Summary ── -->
+  <div class="section-card">
+    <h3>⑥ QUICK SUMMARY</h3>
+    <table class="arch-table">
+      <tr><th>Concept</th><th>What it does</th><th>Has learnable weights?</th><th>Changes spatial size?</th></tr>
+      <tr><td style="color:var(--green)">Filter / Kernel</td><td>Detects a pattern (edge, curve, texture…)</td><td style="color:var(--green)">✓ YES — trained by backprop</td><td>Yes (reduces)</td></tr>
+      <tr><td style="color:var(--yellow)">Stride</td><td>Controls how far the filter jumps each step</td><td style="color:var(--red)">✗ NO — it's just a number</td><td>Yes (larger stride = smaller output)</td></tr>
+      <tr><td style="color:var(--accent2)">Pooling</td><td>Downsamples by taking max or average of a region</td><td style="color:var(--red)">✗ NO — always 0 params</td><td>Yes (reduces by pool size)</td></tr>
+      <tr><td style="color:var(--accent)">Padding</td><td>Adds zeros around the border of the input</td><td style="color:var(--red)">✗ NO — fixed zeros</td><td>Prevents shrinking (same size)</td></tr>
+    </table>
+    <div class="formula-block" style="margin-top:14px">
+      <b>Conv parameters:</b> ( F × F × C<sub>in</sub> + 1 ) × K &nbsp;&nbsp; <span style="color:var(--muted)">← the only things that are trained</span><br>
+      <b>Pool parameters:</b> <span style="color:var(--red)">always 0</span> — no weights, no bias, nothing to train
+    </div>
+  </div>
+
+  <div class="btn-row">
+    <button class="btn btn-green" onclick="showTab(1)">I understand — Start AlexNet →</button>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════════════════════ PAGE 1 AlexNet -->
+<div class="page" id="page1">
+  <h2>AlexNet (2012) — Fill in the Architecture</h2>
+  <div class="intro-box">
+    Input image: <b>227 × 227 × 3</b> (RGB). AlexNet has <b>5 conv layers + 3 FC layers</b>.
+    Fill every blank, then click <b>Check</b> to see your score for this section.
+  </div>
+
+  <!-- Architecture diagram -->
+  <div class="arch-diagram">
+    <div style="font-family:var(--mono); font-size:10px; color:var(--muted); margin-bottom:10px; letter-spacing:.08em;">ALEXNET LAYER FLOW</div>
+    <div class="arch-flow">
+      <div class="layer-box">
+        <div class="layer-rect lr-input"><span class="lname">INPUT</span><span class="lshape">227×227×3</span></div>
+      </div>
+      <div class="arrow">→</div>
+      <div class="layer-box">
+        <div class="layer-rect lr-conv"><span class="lname">CONV1</span><span class="lshape">55×55×96</span><span class="lparams">11×11 s4</span></div>
+      </div>
+      <div class="arrow">→</div>
+      <div class="layer-box">
+        <div class="layer-rect lr-pool"><span class="lname">POOL1</span><span class="lshape">27×27×96</span><span class="lparams">3×3 s2</span></div>
+      </div>
+      <div class="arrow">→</div>
+      <div class="layer-box">
+        <div class="layer-rect lr-conv"><span class="lname">CONV2</span><span class="lshape">27×27×256</span><span class="lparams">5×5 p2</span></div>
+      </div>
+      <div class="arrow">→</div>
+      <div class="layer-box">
+        <div class="layer-rect lr-pool"><span class="lname">POOL2</span><span class="lshape">13×13×256</span></div>
+      </div>
+      <div class="arrow">→</div>
+      <div class="layer-box">
+        <div class="layer-rect lr-conv"><span class="lname">CONV3–5</span><span class="lshape">···</span><span class="lparams">3×3 p1</span></div>
+      </div>
+      <div class="arrow">→</div>
+      <div class="layer-box">
+        <div class="layer-rect lr-pool"><span class="lname">POOL3</span><span class="lshape">6×6×256</span></div>
+      </div>
+      <div class="arrow">→</div>
+      <div class="layer-box">
+        <div class="layer-rect lr-fc"><span class="lname">FC×3</span><span class="lshape">4096→1000</span></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="legend">
+    <div class="legend-item"><div class="legend-dot" style="background:var(--green)"></div> Conv layer</div>
+    <div class="legend-item"><div class="legend-dot" style="background:var(--accent2)"></div> Pool layer</div>
+    <div class="legend-item"><div class="legend-dot" style="background:var(--yellow)"></div> FC layer</div>
+  </div>
+
+  <!-- CONV1 -->
+  <div class="section-card" id="alex-c1">
+    <h3><span class="badge badge-conv">CONV</span> &nbsp;Layer 1 — CONV11-96 (stride 4)</h3>
+    <p style="font-size:13px">Filter: <b>11×11</b>, Filters: <b>96</b>, Input channels: <b>3</b>, Stride: <b>4</b>, Padding: <b>0</b>, Input: <b>227×227</b></p>
+
+    <div class="formula-block">
+      <b>Output size:</b><br>
+      ( 227 − <span class="var">F</span> ) / <span class="var">S</span> + 1 = ( 227 − <span class="var">11</span> ) / <span class="var">4</span> + 1 = <input class="fill" id="a_c1_out" placeholder="??" data-ans="55"> × <input class="fill" id="a_c1_out2" placeholder="??" data-ans="55"> × <span class="var">96</span>
+    </div>
+    <div class="formula-block">
+      <b>Parameters:</b><br>
+      ( <span class="var">11</span> × <span class="var">11</span> × <span class="var">3</span> + <span class="var">1</span> ) × <span class="var">96</span> = ( <input class="fill" id="a_c1_pw" placeholder="??" data-ans="363"> + 1 ) × 96 = <input class="fill" id="a_c1_p" placeholder="??" data-ans="34944">
+    </div>
+    <div class="feedback" id="fb-alex-c1"></div>
+    <div class="btn-row">
+      <button class="btn btn-primary" onclick="checkSection('alex-c1',['a_c1_out','a_c1_out2','a_c1_pw','a_c1_p'])">Check</button>
+      <button class="btn btn-outline" onclick="revealSection('alex-c1',['a_c1_out','a_c1_out2','a_c1_pw','a_c1_p'])">Reveal</button>
+    </div>
+  </div>
+
+  <!-- POOL1 -->
+  <div class="section-card" id="alex-p1">
+    <h3><span class="badge badge-pool">POOL</span> &nbsp;Pool 1 — 3×3 max pool, stride 2</h3>
+    <div class="formula-block">
+      Output = ( 55 − <span class="var">3</span> ) / <span class="var">2</span> + 1 = <input class="fill" id="a_p1_out" placeholder="??" data-ans="27"> × <input class="fill" id="a_p1_out2" placeholder="??" data-ans="27"> × <span class="var">96</span>
+      <br>Parameters = <input class="fill" id="a_p1_p" placeholder="??" data-ans="0">
+    </div>
+    <div class="feedback" id="fb-alex-p1"></div>
+    <div class="btn-row">
+      <button class="btn btn-primary" onclick="checkSection('alex-p1',['a_p1_out','a_p1_out2','a_p1_p'])">Check</button>
+      <button class="btn btn-outline" onclick="revealSection('alex-p1',['a_p1_out','a_p1_out2','a_p1_p'])">Reveal</button>
+    </div>
+  </div>
+
+  <!-- CONV2 -->
+  <div class="section-card" id="alex-c2">
+    <h3><span class="badge badge-conv">CONV</span> &nbsp;Layer 2 — CONV5-256 (pad 2)</h3>
+    <p style="font-size:13px">Filter: <b>5×5</b>, Filters: <b>256</b>, Input: <b>27×27×96</b>, Padding: <b>2</b>, Stride: <b>1</b></p>
+    <div class="formula-block">
+      <b>Output size:</b><br>
+      ( 27 − 5 + 2×<span class="var">2</span> ) / 1 + 1 = <input class="fill" id="a_c2_out" placeholder="??" data-ans="27"> × <input class="fill" id="a_c2_out2" placeholder="??" data-ans="27"> × <span class="var">256</span>
+    </div>
+    <div class="formula-block">
+      <b>Parameters:</b><br>
+      ( <span class="var">5</span> × <span class="var">5</span> × <span class="var">96</span> + 1 ) × <span class="var">256</span> = ( <input class="fill" id="a_c2_pw" placeholder="??" data-ans="2400"> + 1 ) × 256 = <input class="fill" id="a_c2_p" placeholder="??" data-ans="614656">
+    </div>
+    <div class="feedback" id="fb-alex-c2"></div>
+    <div class="btn-row">
+      <button class="btn btn-primary" onclick="checkSection('alex-c2',['a_c2_out','a_c2_out2','a_c2_pw','a_c2_p'])">Check</button>
+      <button class="btn btn-outline" onclick="revealSection('alex-c2',['a_c2_out','a_c2_out2','a_c2_pw','a_c2_p'])">Reveal</button>
+    </div>
+  </div>
+
+  <!-- CONV3 -->
+  <div class="section-card" id="alex-c3">
+    <h3><span class="badge badge-conv">CONV</span> &nbsp;Layer 3 — CONV3-384 (pad 1)</h3>
+    <p style="font-size:13px">Input: <b>13×13×256</b> (after Pool2), Filter: <b>3×3</b>, Filters: <b>384</b>, Padding: <b>1</b></p>
+    <div class="formula-block">
+      <b>Output size:</b><br>
+      ( 13 − 3 + 2×1 ) / 1 + 1 = <input class="fill" id="a_c3_out" placeholder="??" data-ans="13"> × <input class="fill" id="a_c3_out2" placeholder="??" data-ans="13"> × <input class="fill" id="a_c3_out3" placeholder="??" data-ans="384">
+    </div>
+    <div class="formula-block">
+      <b>Parameters:</b><br>
+      ( 3 × 3 × <span class="var">256</span> + 1 ) × <span class="var">384</span> = ( <input class="fill" id="a_c3_pw" placeholder="??" data-ans="2304"> + 1 ) × 384 = <input class="fill" id="a_c3_p" placeholder="??" data-ans="885120">
+    </div>
+    <div class="feedback" id="fb-alex-c3"></div>
+    <div class="btn-row">
+      <button class="btn btn-primary" onclick="checkSection('alex-c3',['a_c3_out','a_c3_out2','a_c3_out3','a_c3_pw','a_c3_p'])">Check</button>
+      <button class="btn btn-outline" onclick="revealSection('alex-c3',['a_c3_out','a_c3_out2','a_c3_out3','a_c3_pw','a_c3_p'])">Reveal</button>
+    </div>
+  </div>
+
+  <!-- CONV4 -->
+  <div class="section-card" id="alex-c4">
+    <h3><span class="badge badge-conv">CONV</span> &nbsp;Layer 4 — CONV3-384 (pad 1)</h3>
+    <p style="font-size:13px">Input: <b>13×13×384</b>, Filter: <b>3×3</b>, Filters: <b>384</b>, Padding: <b>1</b></p>
+    <div class="formula-block">
+      Output: <input class="fill" id="a_c4_out" placeholder="??" data-ans="13"> × <input class="fill" id="a_c4_out2" placeholder="??" data-ans="13"> × <input class="fill" id="a_c4_out3" placeholder="??" data-ans="384">
+      <br>
+      Params: ( 3 × 3 × <span class="var">384</span> + 1 ) × 384 = <input class="fill" id="a_c4_p" placeholder="??" data-ans="1327488">
+    </div>
+    <div class="feedback" id="fb-alex-c4"></div>
+    <div class="btn-row">
+      <button class="btn btn-primary" onclick="checkSection('alex-c4',['a_c4_out','a_c4_out2','a_c4_out3','a_c4_p'])">Check</button>
+      <button class="btn btn-outline" onclick="revealSection('alex-c4',['a_c4_out','a_c4_out2','a_c4_out3','a_c4_p'])">Reveal</button>
+    </div>
+  </div>
+
+  <!-- CONV5 -->
+  <div class="section-card" id="alex-c5">
+    <h3><span class="badge badge-conv">CONV</span> &nbsp;Layer 5 — CONV3-256 (pad 1)</h3>
+    <p style="font-size:13px">Input: <b>13×13×384</b>, Filter: <b>3×3</b>, Filters: <b>256</b>, Padding: <b>1</b></p>
+    <div class="formula-block">
+      Output: <input class="fill" id="a_c5_out" placeholder="??" data-ans="13"> × <input class="fill" id="a_c5_out2" placeholder="??" data-ans="13"> × <input class="fill" id="a_c5_out3" placeholder="??" data-ans="256">
+      <br>
+      Params: ( 3 × 3 × <span class="var">384</span> + 1 ) × 256 = <input class="fill" id="a_c5_p" placeholder="??" data-ans="884992">
+    </div>
+    <div class="feedback" id="fb-alex-c5"></div>
+    <div class="btn-row">
+      <button class="btn btn-primary" onclick="checkSection('alex-c5',['a_c5_out','a_c5_out2','a_c5_out3','a_c5_p'])">Check</button>
+      <button class="btn btn-outline" onclick="revealSection('alex-c5',['a_c5_out','a_c5_out2','a_c5_out3','a_c5_p'])">Reveal</button>
+    </div>
+  </div>
+
+  <!-- FC layers -->
+  <div class="section-card" id="alex-fc">
+    <h3><span class="badge badge-fc">FC</span> &nbsp;Fully Connected Layers</h3>
+    <p style="font-size:13px">After Pool3: feature map is <b>6×6×256</b> → flatten to <b>9216</b> neurons.</p>
+    <div class="formula-block">
+      <b>FC-1 (9216 → 4096):</b><br>
+      Params = ( 9216 + 1 ) × 4096 = <input class="fill" id="a_fc1_p" placeholder="??" data-ans="37752832">
+    </div>
+    <div class="formula-block">
+      <b>FC-2 (4096 → 4096):</b><br>
+      Params = ( 4096 + 1 ) × 4096 = <input class="fill" id="a_fc2_p" placeholder="??" data-ans="16781312">
+    </div>
+    <div class="formula-block">
+      <b>FC-3 (4096 → 1000):</b><br>
+      Params = ( 4096 + 1 ) × 1000 = <input class="fill" id="a_fc3_p" placeholder="??" data-ans="4097000">
+    </div>
+    <div class="feedback" id="fb-alex-fc"></div>
+    <div class="btn-row">
+      <button class="btn btn-primary" onclick="checkSection('alex-fc',['a_fc1_p','a_fc2_p','a_fc3_p'])">Check</button>
+      <button class="btn btn-outline" onclick="revealSection('alex-fc',['a_fc1_p','a_fc2_p','a_fc3_p'])">Reveal</button>
+    </div>
+  </div>
+
+  <!-- Total -->
+  <div class="section-card" id="alex-tot">
+    <h3>Total AlexNet Parameters</h3>
+    <div class="formula-block">
+      34,944 + 614,656 + 885,120 + 1,327,488 + 884,992 + 37,752,832 + 16,781,312 + 4,097,000 = <input class="fill" id="a_total_p" style="width:110px" placeholder="??" data-ans="62378344">
+    </div>
+    <p style="font-size:12px; color:var(--muted)">≈ 62.4 million parameters — dominated by the three FC layers (≈95% of total)</p>
+    <div class="feedback" id="fb-alex-tot"></div>
+    <div class="btn-row">
+      <button class="btn btn-primary" onclick="checkSection('alex-tot',['a_total_p'])">Check</button>
+      <button class="btn btn-outline" onclick="revealSection('alex-tot',['a_total_p'])">Reveal</button>
+      <button class="btn btn-green" onclick="showTab(2)">Next: ZFNet →</button>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════════════════════ PAGE 2 ZFNet -->
+<div class="page" id="page2">
+  <h2>ZFNet (2013) — Fill in the Architecture</h2>
+  <div class="intro-box">
+    Input: <b>224 × 224 × 3</b>. ZFNet is essentially AlexNet with <b>only two changes</b>: Conv1 uses a <b>7×7 filter, stride 2</b> (instead of 11×11, stride 4) and Conv2 uses <b>5×5, stride 2</b>. Layers 3–8 are identical to AlexNet. Total params ≈ <b>62.4M</b>.
+  </div>
+
+  <!-- ZFNet diagram -->
+  <div class="arch-diagram">
+    <div style="font-family:var(--mono); font-size:10px; color:var(--muted); margin-bottom:10px; letter-spacing:.08em;">ZFNET LAYER FLOW — spot the difference from AlexNet</div>
+    <div class="arch-flow">
+      <div class="layer-box">
+        <div class="layer-rect lr-input"><span class="lname">INPUT</span><span class="lshape">224×224×3</span></div>
+      </div>
+      <div class="arrow">→</div>
+      <div class="layer-box">
+        <div class="layer-rect lr-conv" style="border-color:var(--yellow)"><span class="lname">CONV1★</span><span class="lshape">110×110×96</span><span class="lparams">7×7 s2 p1</span></div>
+      </div>
+      <div class="arrow">→</div>
+      <div class="layer-box">
+        <div class="layer-rect lr-pool"><span class="lname">POOL1</span><span class="lshape">55×55×96</span><span class="lparams">3×3 s2 p1</span></div>
+      </div>
+      <div class="arrow">→</div>
+      <div class="layer-box">
+        <div class="layer-rect lr-conv" style="border-color:var(--yellow)"><span class="lname">CONV2★</span><span class="lshape">26×26×256</span><span class="lparams">5×5 s2</span></div>
+      </div>
+      <div class="arrow">→</div>
+      <div class="layer-box">
+        <div class="layer-rect lr-pool"><span class="lname">POOL2</span><span class="lshape">13×13×256</span></div>
+      </div>
+      <div class="arrow">→</div>
+      <div class="layer-box">
+        <div class="layer-rect lr-conv"><span class="lname">C3–C5</span><span class="lshape">same as AlexNet</span></div>
+      </div>
+      <div class="arrow">→</div>
+      <div class="layer-box">
+        <div class="layer-rect lr-fc"><span class="lname">FC×3</span><span class="lshape">4096→1000</span></div>
+      </div>
+    </div>
+    <p style="font-family:var(--mono); font-size:10px; color:var(--yellow); margin:8px 0 0">★ = changed from AlexNet</p>
+  </div>
+
+  <!-- ZFNet CONV1 -->
+  <div class="section-card" id="zf-c1">
+    <h3><span class="badge badge-conv">CONV</span> &nbsp;ZFNet Conv1 — 7×7, stride 2, pad 1</h3>
+    <p style="font-size:13px">Input: <b>224×224×3</b>, Filter: <b>7×7</b>, Filters: <b>96</b>, Stride: <b>2</b>, Padding: <b>1</b></p>
+    <div class="formula-block">
+      <b>Output size:</b><br>
+      ( 224 − 7 + 2×<span class="var">1</span> ) / <span class="var">2</span> + 1 = ( <input class="fill" id="z_c1_num" placeholder="??" data-ans="220"> ) / 2 + 1 = <input class="fill" id="z_c1_out" placeholder="??" data-ans="111">
+      <br><span style="color:var(--muted);font-size:11px">Note: floor(111) = 110 after floor (paper rounds to 110 with exact kernel alignment)</span>
+      <br>Output shape: <input class="fill" id="z_c1_s1" placeholder="??" data-ans="110"> × <input class="fill" id="z_c1_s2" placeholder="??" data-ans="110"> × 96
+    </div>
+    <div class="formula-block">
+      <b>Parameters:</b><br>
+      ( <span class="var">7</span> × <span class="var">7</span> × <span class="var">3</span> + 1 ) × <span class="var">96</span> = ( <input class="fill" id="z_c1_pw" placeholder="??" data-ans="147"> + 1 ) × 96 = <input class="fill" id="z_c1_p" placeholder="??" data-ans="14208">
+    </div>
+    <div class="intro-box" style="margin:8px 0; font-size:12px">
+      Compare with AlexNet Conv1: <b>34,944</b> params (11×11 filter) vs ZFNet Conv1: <b>14,208</b> params (7×7 filter). <b>Smaller filter = fewer parameters but more spatially detailed feature maps.</b>
+    </div>
+    <div class="feedback" id="fb-zf-c1"></div>
+    <div class="btn-row">
+      <button class="btn btn-primary" onclick="checkSection('zf-c1',['z_c1_num','z_c1_out','z_c1_s1','z_c1_s2','z_c1_pw','z_c1_p'])">Check</button>
+      <button class="btn btn-outline" onclick="revealSection('zf-c1',['z_c1_num','z_c1_out','z_c1_s1','z_c1_s2','z_c1_pw','z_c1_p'])">Reveal</button>
+    </div>
+  </div>
+
+  <!-- ZFNet POOL1 -->
+  <div class="section-card" id="zf-p1">
+    <h3><span class="badge badge-pool">POOL</span> &nbsp;ZFNet Pool1 — 3×3, stride 2, pad 1</h3>
+    <div class="formula-block">
+      ( 110 − 3 + 2×1 ) / 2 + 1 = <input class="fill" id="z_p1_out" placeholder="??" data-ans="55"> × <input class="fill" id="z_p1_out2" placeholder="??" data-ans="55"> × 96
+      <br>Parameters = <input class="fill" id="z_p1_p" placeholder="??" data-ans="0">
+    </div>
+    <div class="feedback" id="fb-zf-p1"></div>
+    <div class="btn-row">
+      <button class="btn btn-primary" onclick="checkSection('zf-p1',['z_p1_out','z_p1_out2','z_p1_p'])">Check</button>
+      <button class="btn btn-outline" onclick="revealSection('zf-p1',['z_p1_out','z_p1_out2','z_p1_p'])">Reveal</button>
+    </div>
+  </div>
+
+  <!-- ZFNet CONV2 -->
+  <div class="section-card" id="zf-c2">
+    <h3><span class="badge badge-conv">CONV</span> &nbsp;ZFNet Conv2 — 5×5, stride 2, no pad</h3>
+    <p style="font-size:13px">Input: <b>55×55×96</b>, Filter: <b>5×5</b>, Filters: <b>256</b>, Stride: <b>2</b>, Padding: <b>0</b></p>
+    <div class="formula-block">
+      <b>Output size:</b><br>
+      ( 55 − 5 ) / <span class="var">2</span> + 1 = <input class="fill" id="z_c2_out" placeholder="??" data-ans="26"> × <input class="fill" id="z_c2_out2" placeholder="??" data-ans="26"> × <span class="var">256</span>
+    </div>
+    <div class="formula-block">
+      <b>Parameters:</b><br>
+      ( 5 × 5 × <span class="var">96</span> + 1 ) × <span class="var">256</span> = ( <input class="fill" id="z_c2_pw" placeholder="??" data-ans="2400"> + 1 ) × 256 = <input class="fill" id="z_c2_p" placeholder="??" data-ans="614656">
+    </div>
+    <div class="feedback" id="fb-zf-c2"></div>
+    <div class="btn-row">
+      <button class="btn btn-primary" onclick="checkSection('zf-c2',['z_c2_out','z_c2_out2','z_c2_pw','z_c2_p'])">Check</button>
+      <button class="btn btn-outline" onclick="revealSection('zf-c2',['z_c2_out','z_c2_out2','z_c2_pw','z_c2_p'])">Reveal</button>
+    </div>
+  </div>
+
+  <!-- Conv3-5 same as AlexNet (state, no blank) -->
+  <div class="section-card" id="zf-c35">
+    <h3><span class="badge badge-conv">CONV</span> &nbsp;ZFNet Conv3, 4, 5 — identical to AlexNet</h3>
+    <p style="font-size:13px; color:var(--muted)">After Pool2 the spatial size is <b>13×13×256</b> — exactly the same as AlexNet after Pool2. All subsequent layers are therefore identical.</p>
+    <table class="arch-table">
+      <tr><th>Layer</th><th>Filter</th><th>Filters</th><th>C_in</th><th>Output</th><th>Params</th></tr>
+      <tr class="layer-conv"><td>CONV3</td><td>3×3</td><td>384</td><td>256</td>
+        <td><input class="fill" id="z_c3_out" placeholder="??" data-ans="13×13×384" style="width:100px"></td>
+        <td><input class="fill" id="z_c3_p" placeholder="??" data-ans="885120"></td>
+      </tr>
+      <tr class="layer-conv"><td>CONV4</td><td>3×3</td><td>384</td><td>384</td>
+        <td><input class="fill" id="z_c4_out" placeholder="??" data-ans="13×13×384" style="width:100px"></td>
+        <td><input class="fill" id="z_c4_p" placeholder="??" data-ans="1327488"></td>
+      </tr>
+      <tr class="layer-conv"><td>CONV5</td><td>3×3</td><td>256</td><td>384</td>
+        <td><input class="fill" id="z_c5_out" placeholder="??" data-ans="13×13×256" style="width:100px"></td>
+        <td><input class="fill" id="z_c5_p" placeholder="??" data-ans="884992"></td>
+      </tr>
+    </table>
+    <div class="feedback" id="fb-zf-c35"></div>
+    <div class="btn-row">
+      <button class="btn btn-primary" onclick="checkSection('zf-c35',['z_c3_out','z_c3_p','z_c4_out','z_c4_p','z_c5_out','z_c5_p'])">Check</button>
+      <button class="btn btn-outline" onclick="revealSection('zf-c35',['z_c3_out','z_c3_p','z_c4_out','z_c4_p','z_c5_out','z_c5_p'])">Reveal</button>
+    </div>
+  </div>
+
+  <!-- ZFNet FC -->
+  <div class="section-card" id="zf-fc">
+    <h3><span class="badge badge-fc">FC</span> &nbsp;ZFNet FC Layers — same as AlexNet</h3>
+    <p style="font-size:13px; color:var(--muted)">Pool3 output: 6×6×256 = <b>9216</b> neurons. Fill the FC parameter counts.</p>
+    <div class="formula-block">
+      FC-1: ( 9216 + 1 ) × 4096 = <input class="fill" id="z_fc1_p" placeholder="??" data-ans="37752832">
+      <br>FC-2: ( 4096 + 1 ) × 4096 = <input class="fill" id="z_fc2_p" placeholder="??" data-ans="16781312">
+      <br>FC-3: ( 4096 + 1 ) × 1000 = <input class="fill" id="z_fc3_p" placeholder="??" data-ans="4097000">
+    </div>
+    <div class="feedback" id="fb-zf-fc"></div>
+    <div class="btn-row">
+      <button class="btn btn-primary" onclick="checkSection('zf-fc',['z_fc1_p','z_fc2_p','z_fc3_p'])">Check</button>
+      <button class="btn btn-outline" onclick="revealSection('zf-fc',['z_fc1_p','z_fc2_p','z_fc3_p'])">Reveal</button>
+    </div>
+  </div>
+
+  <!-- ZFNet total -->
+  <div class="section-card" id="zf-tot">
+    <h3>Total ZFNet Parameters</h3>
+    <div class="formula-block">
+      14,208 + 614,656 + 885,120 + 1,327,488 + 884,992 + 37,752,832 + 16,781,312 + 4,097,000 = <input class="fill" id="z_total_p" style="width:120px" placeholder="??" data-ans="62357608">
+    </div>
+    <p style="font-size:12px; color:var(--muted)">≈ 62.4M — nearly identical to AlexNet. The improvement came from <i>better feature visualization</i>, not more parameters.</p>
+    <div class="feedback" id="fb-zf-tot"></div>
+    <div class="btn-row">
+      <button class="btn btn-primary" onclick="checkSection('zf-tot',['z_total_p'])">Check</button>
+      <button class="btn btn-outline" onclick="revealSection('zf-tot',['z_total_p'])">Reveal</button>
+      <button class="btn btn-green" onclick="showTab(3)">Next: Summary Table →</button>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════════════════════ PAGE 3 Summary -->
+<div class="page" id="page3">
+  <h2>Summary Comparison Table</h2>
+  <p style="color:var(--muted); font-size:13px">Fill every blank cell. Use all the values you computed in the previous two sections.</p>
+
+  <div class="section-card stb" id="sum-table">
+    <table class="arch-table" style="font-size:11px">
+      <tr>
+        <th>Layer</th><th>AlexNet Output</th><th>AlexNet Params</th><th>ZFNet Output</th><th>ZFNet Params</th>
+      </tr>
+      <tr class="layer-conv">
+        <td>Conv1</td>
+        <td><input class="fill" id="s_a_c1o" placeholder="??" data-ans="55×55×96"></td>
+        <td><input class="fill" id="s_a_c1p" placeholder="??" data-ans="34944"></td>
+        <td><input class="fill" id="s_z_c1o" placeholder="??" data-ans="110×110×96"></td>
+        <td><input class="fill" id="s_z_c1p" placeholder="??" data-ans="14208"></td>
+      </tr>
+      <tr class="layer-pool">
+        <td>Pool1</td>
+        <td><input class="fill" id="s_a_p1o" placeholder="??" data-ans="27×27×96"></td>
+        <td>0</td>
+        <td><input class="fill" id="s_z_p1o" placeholder="??" data-ans="55×55×96"></td>
+        <td>0</td>
+      </tr>
+      <tr class="layer-conv">
+        <td>Conv2</td>
+        <td><input class="fill" id="s_a_c2o" placeholder="??" data-ans="27×27×256"></td>
+        <td><input class="fill" id="s_a_c2p" placeholder="??" data-ans="614656"></td>
+        <td><input class="fill" id="s_z_c2o" placeholder="??" data-ans="26×26×256"></td>
+        <td><input class="fill" id="s_z_c2p" placeholder="??" data-ans="614656"></td>
+      </tr>
+      <tr class="layer-pool">
+        <td>Pool2</td>
+        <td><input class="fill" id="s_a_p2o" placeholder="??" data-ans="13×13×256"></td>
+        <td>0</td>
+        <td><input class="fill" id="s_z_p2o" placeholder="??" data-ans="13×13×256"></td>
+        <td>0</td>
+      </tr>
+      <tr class="layer-conv">
+        <td>Conv3</td>
+        <td>13×13×384</td>
+        <td><input class="fill" id="s_a_c3p" placeholder="??" data-ans="885120"></td>
+        <td>13×13×384</td>
+        <td><input class="fill" id="s_z_c3p" placeholder="??" data-ans="885120"></td>
+      </tr>
+      <tr class="layer-conv">
+        <td>Conv4</td>
+        <td>13×13×384</td>
+        <td><input class="fill" id="s_a_c4p" placeholder="??" data-ans="1327488"></td>
+        <td>13×13×384</td>
+        <td><input class="fill" id="s_z_c4p" placeholder="??" data-ans="1327488"></td>
+      </tr>
+      <tr class="layer-conv">
+        <td>Conv5</td>
+        <td>13×13×256</td>
+        <td><input class="fill" id="s_a_c5p" placeholder="??" data-ans="884992"></td>
+        <td>13×13×256</td>
+        <td><input class="fill" id="s_z_c5p" placeholder="??" data-ans="884992"></td>
+      </tr>
+      <tr class="layer-pool">
+        <td>Pool3</td>
+        <td>6×6×256</td><td>0</td><td>6×6×256</td><td>0</td>
+      </tr>
+      <tr class="layer-fc">
+        <td>FC-1</td>
+        <td>4096</td>
+        <td><input class="fill" id="s_a_fc1p" placeholder="??" data-ans="37752832"></td>
+        <td>4096</td>
+        <td><input class="fill" id="s_z_fc1p" placeholder="??" data-ans="37752832"></td>
+      </tr>
+      <tr class="layer-fc">
+        <td>FC-2</td>
+        <td>4096</td>
+        <td><input class="fill" id="s_a_fc2p" placeholder="??" data-ans="16781312"></td>
+        <td>4096</td>
+        <td><input class="fill" id="s_z_fc2p" placeholder="??" data-ans="16781312"></td>
+      </tr>
+      <tr class="layer-fc">
+        <td>FC-3</td>
+        <td>1000</td>
+        <td><input class="fill" id="s_a_fc3p" placeholder="??" data-ans="4097000"></td>
+        <td>1000</td>
+        <td><input class="fill" id="s_z_fc3p" placeholder="??" data-ans="4097000"></td>
+      </tr>
+      <tr style="font-weight:600">
+        <td>TOTAL</td>
+        <td>—</td>
+        <td><input class="fill" id="s_a_tot" placeholder="??" data-ans="62378344"></td>
+        <td>—</td>
+        <td><input class="fill" id="s_z_tot" placeholder="??" data-ans="62357608"></td>
+      </tr>
+    </table>
+    <div class="feedback" id="fb-sum-table"></div>
+    <div class="btn-row">
+      <button class="btn btn-primary" onclick="checkSection('sum-table',['s_a_c1o','s_a_c1p','s_z_c1o','s_z_c1p','s_a_p1o','s_z_p1o','s_a_c2o','s_a_c2p','s_z_c2o','s_z_c2p','s_a_p2o','s_z_p2o','s_a_c3p','s_z_c3p','s_a_c4p','s_z_c4p','s_a_c5p','s_z_c5p','s_a_fc1p','s_z_fc1p','s_a_fc2p','s_z_fc2p','s_a_fc3p','s_z_fc3p','s_a_tot','s_z_tot'])">Check All</button>
+      <button class="btn btn-outline" onclick="revealSection('sum-table',['s_a_c1o','s_a_c1p','s_z_c1o','s_z_c1p','s_a_p1o','s_z_p1o','s_a_c2o','s_a_c2p','s_z_c2o','s_z_c2p','s_a_p2o','s_z_p2o','s_a_c3p','s_z_c3p','s_a_c4p','s_z_c4p','s_a_c5p','s_z_c5p','s_a_fc1p','s_z_fc1p','s_a_fc2p','s_z_fc2p','s_a_fc3p','s_z_fc3p','s_a_tot','s_z_tot'])">Reveal All</button>
+      <button class="btn btn-green" onclick="showTab(4)">View Score →</button>
+    </div>
+  </div>
+
+  <div class="intro-box">
+    <b>Key Insight:</b> Both models have ≈62M parameters and identical FC layers. ZFNet's contribution was the <b>Deconvnet visualization method</b> that revealed what each layer was learning — and the insight that AlexNet's 11×11 stride-4 kernel was too aggressive, losing fine-grained spatial information. The 7×7 s2 fix improved top-5 accuracy by ~1.7%.
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════════════════════ PAGE 4 Score -->
+<div class="page" id="page4">
+  <h2>Your Score</h2>
+  <div class="score-panel">
+    <div>
+      <div class="score-num" id="score-num">—</div>
+      <div class="score-label">correct answers</div>
+    </div>
+    <div>
+      <div class="score-num" id="score-pct" style="color:var(--green)">—</div>
+      <div class="score-label">percentage</div>
+    </div>
+    <div>
+      <div class="score-num" id="score-tot" style="font-size:18px; color:var(--muted)">—</div>
+      <div class="score-label">total blanks attempted</div>
+    </div>
+  </div>
+  <div id="score-msg" style="margin:12px 0; font-size:14px; color:var(--muted)"></div>
+
+  <div class="btn-row">
+    <button class="btn btn-primary" onclick="calcScore()">Calculate Score</button>
+    <button class="btn btn-outline" onclick="revealAll()">Reveal All Answers</button>
+    <button class="btn btn-outline" onclick="resetAll()">Reset Workbook</button>
+  </div>
+
+  <hr class="divider">
+  <h3>QUICK REFERENCE</h3>
+  <div class="intro-box" style="font-family:var(--mono); font-size:12px; line-height:1.9">
+    <b style="color:var(--accent)">AlexNet (2012)</b><br>
+    Input 227×227×3 | Conv1: 11×11 s4 → 55×55×96 | params=34,944<br>
+    Conv2: 5×5 p2 → 27×27×256 | params=614,656<br>
+    Conv3: 3×3 p1 → 13×13×384 | params=885,120<br>
+    Conv4: 3×3 p1 → 13×13×384 | params=1,327,488<br>
+    Conv5: 3×3 p1 → 13×13×256 | params=884,992<br>
+    FC: 9216→4096: 37,752,832 | 4096→4096: 16,781,312 | 4096→1000: 4,097,000<br>
+    <b>TOTAL: 62,378,344</b>
+    <br><br>
+    <b style="color:var(--yellow)">ZFNet (2013)</b><br>
+    Input 224×224×3 | Conv1: 7×7 s2 p1 → 110×110×96 | params=14,208<br>
+    Conv2: 5×5 s2 → 26×26×256 | params=614,656<br>
+    Conv3–5 same as AlexNet | FC same as AlexNet<br>
+    <b>TOTAL: 62,357,608</b>
+  </div>
+</div>
+
+<script>
+const tabs = document.querySelectorAll('.tab');
+const pages = document.querySelectorAll('.page');
+let totalCorrect = 0, totalAttempted = 0;
+
+function showTab(i) {
+  tabs.forEach((t,j) => t.classList.toggle('active', i===j));
+  pages.forEach((p,j) => p.classList.toggle('active', i===j));
+  if(i===4) calcScore();
+}
+
+function normalize(v) {
+  return v.toString().replace(/\s/g,'').replace(/,/g,'').toLowerCase();
+}
+
+function checkSection(sectionId, ids) {
+  let correct = 0, total = ids.length;
+  ids.forEach(id => {
+    const el = document.getElementById(id);
+    if(!el) return;
+    const ans = normalize(el.getAttribute('data-ans'));
+    const val = normalize(el.value);
+    if(val === '') return;
+    if(val === ans) { el.classList.add('correct'); el.classList.remove('wrong'); correct++; }
+    else { el.classList.add('wrong'); el.classList.remove('correct'); }
+  });
+  const fb = document.getElementById('fb-' + sectionId);
+  if(fb) {
+    const answered = ids.filter(id => { const el=document.getElementById(id); return el&&el.value.trim()!==''; }).length;
+    if(answered===0) { fb.className='feedback err show'; fb.textContent='⚠ Fill in at least one blank first.'; return; }
+    if(correct===answered && answered===total) {
+      fb.className='feedback ok show'; fb.textContent='✓ All correct! Well done.';
+      document.getElementById(sectionId)?.classList.add('correct');
+    } else {
+      fb.className='feedback err show'; fb.textContent=`${correct}/${answered} correct. Check the red fields.`;
+    }
+  }
+  updateProgress();
+}
+
+function revealSection(sectionId, ids) {
+  ids.forEach(id => {
+    const el = document.getElementById(id);
+    if(!el) return;
+    el.value = el.getAttribute('data-ans');
+    el.classList.add('correct'); el.classList.remove('wrong');
+  });
+  const fb = document.getElementById('fb-' + sectionId);
+  if(fb) { fb.className='feedback ok show'; fb.textContent='Answers revealed. Study the values.'; }
+  updateProgress();
+}
+
+function calcScore() {
+  const all = document.querySelectorAll('input.fill');
+  let correct=0, attempted=0;
+  all.forEach(el => {
+    const ans = normalize(el.getAttribute('data-ans'));
+    const val = normalize(el.value);
+    if(val!=='') { attempted++; if(val===ans) correct++; }
+  });
+  document.getElementById('score-num').textContent = correct;
+  document.getElementById('score-tot').textContent = '/ ' + all.length + ' total';
+  const pct = all.length > 0 ? Math.round((correct/all.length)*100) : 0;
+  document.getElementById('score-pct').textContent = pct + '%';
+  const msgs = ['Keep going — review the formulas on Tab 1!', 'Good start — revisit the sections you missed.', 'Nice work! A few more to nail.', 'Excellent! You have mastered AlexNet and ZFNet.', '🏆 Perfect score! Ready for the exam.'];
+  const mi = Math.min(4, Math.floor(pct/20));
+  document.getElementById('score-msg').textContent = msgs[mi];
+}
+
+function updateProgress() {
+  const all = document.querySelectorAll('input.fill');
+  const done = [...all].filter(el => el.value.trim()!=='').length;
+  document.getElementById('pbar').style.width = Math.round((done/all.length)*100)+'%';
+}
+
+function revealAll() {
+  document.querySelectorAll('input.fill').forEach(el => {
+    el.value = el.getAttribute('data-ans');
+    el.classList.add('correct'); el.classList.remove('wrong');
+  });
+  updateProgress(); calcScore();
+}
+
+function resetAll() {
+  document.querySelectorAll('input.fill').forEach(el => {
+    el.value=''; el.classList.remove('correct','wrong');
+  });
+  document.querySelectorAll('.feedback').forEach(el => el.classList.remove('show'));
+  document.querySelectorAll('.section-card').forEach(el => el.classList.remove('correct','wrong'));
+  document.getElementById('pbar').style.width='0%';
+  document.getElementById('score-num').textContent='—';
+  document.getElementById('score-pct').textContent='—';
+  document.getElementById('score-tot').textContent='—';
+  document.getElementById('score-msg').textContent='';
+}
+
+// Tab key navigation between inputs
+document.addEventListener('keydown', e => {
+  if(e.key==='Tab') return;
+});
+
+// ═══════════════════════════════════════════════
+// CONVOLUTION ANIMATION
+// ═══════════════════════════════════════════════
+const INPUT5 = [
+  [2,0,1,3,1],
+  [1,3,2,0,2],
+  [0,1,1,2,1],
+  [2,0,3,1,0],
+  [1,2,0,1,3]
+];
+const FILTER3 = [
+  [1, 0, 1],
+  [0, 1, 0],
+  [1, 0, 1]
+];
+let convStep = 0, convTimer = null, convRunning = false;
+const convPositions = [];
+for(let r=0;r<3;r++) for(let c=0;c<3;c++) convPositions.push([r,c]);
+const convOutputVals = Array.from({length:3},()=>Array(3).fill(null));
+
+function buildConvUI() {
+  const inp = document.getElementById('conv-input');
+  const flt = document.getElementById('conv-filter');
+  const out = document.getElementById('conv-output');
+  if(!inp) return;
+  inp.innerHTML=''; flt.innerHTML=''; out.innerHTML='';
+  INPUT5.flat().forEach((v,i)=>{
+    const d=document.createElement('div');
+    d.style.cssText='background:var(--surface2);border:1px solid var(--border);border-radius:4px;width:44px;height:44px;display:flex;align-items:center;justify-content:center;font-family:var(--mono);font-size:14px;font-weight:600;transition:all .3s';
+    d.textContent=v; d.id='ci-'+i; inp.appendChild(d);
+  });
+  FILTER3.flat().forEach((v,i)=>{
+    const d=document.createElement('div');
+    d.style.cssText='background:rgba(41,212,124,.15);border:1px solid var(--green);border-radius:4px;width:44px;height:44px;display:flex;align-items:center;justify-content:center;font-family:var(--mono);font-size:14px;font-weight:600;color:var(--green)';
+    d.textContent=v; d.id='cf-'+i; flt.appendChild(d);
+  });
+  for(let i=0;i<9;i++){
+    const d=document.createElement('div');
+    d.style.cssText='background:var(--surface2);border:1px solid var(--border);border-radius:4px;width:44px;height:44px;display:flex;align-items:center;justify-content:center;font-family:var(--mono);font-size:14px;font-weight:600;color:var(--yellow);transition:all .3s';
+    d.textContent='?'; d.id='co-'+i; out.appendChild(d);
+  }
+}
+
+function convDoStep(step) {
+  // clear highlights
+  for(let i=0;i<25;i++) { const el=document.getElementById('ci-'+i); if(el){el.style.background='var(--surface2)';el.style.border='1px solid var(--border)';el.style.color='var(--text)';} }
+  for(let i=0;i<9;i++) { const el=document.getElementById('co-'+i); if(el && convOutputVals[Math.floor(i/3)][i%3]===null){el.textContent='?';} }
+
+  const [or,oc] = convPositions[step];
+  let sum=0, parts=[];
+  for(let fr=0;fr<3;fr++) for(let fc=0;fc<3;fc++) {
+    const ir=or+fr, ic=oc+fc;
+    const idx=ir*5+ic;
+    const el=document.getElementById('ci-'+idx);
+    if(el){el.style.background='rgba(79,142,247,.25)';el.style.border='1px solid var(--accent)';el.style.color='var(--accent)';}
+    const fv=FILTER3[fr][fc], iv=INPUT5[ir][ic];
+    sum+=fv*iv;
+    parts.push(`${iv}×${fv}`);
+  }
+  convOutputVals[or][oc]=sum;
+  const oIdx=or*3+oc;
+  const oel=document.getElementById('co-'+oIdx);
+  if(oel){oel.style.background='rgba(245,200,66,.2)';oel.style.border='1px solid var(--yellow)';oel.textContent=sum;}
+  const calc=document.getElementById('conv-calc');
+  if(calc) calc.innerHTML=`<span style="color:var(--muted)">Position (${or},${oc}):</span> ${parts.join(' + ')} = <b style="color:var(--yellow)">${sum}</b>`;
+}
+
+function convPlay() {
+  if(convRunning) return;
+  convRunning=true;
+  document.getElementById('conv-play-btn').textContent='⏸ Running...';
+  convTimer=setInterval(()=>{
+    convDoStep(convStep);
+    convStep++;
+    if(convStep>=9){clearInterval(convTimer);convRunning=false;document.getElementById('conv-play-btn').textContent='✓ Done';}
+  },900);
+}
+function convReset() {
+  clearInterval(convTimer); convRunning=false; convStep=0;
+  for(let r=0;r<3;r++) for(let c=0;c<3;c++) convOutputVals[r][c]=null;
+  buildConvUI();
+  const calc=document.getElementById('conv-calc'); if(calc) calc.textContent='Press Play to start';
+  document.getElementById('conv-play-btn').textContent='▶ Play Animation';
+}
+
+// ═══════════════════════════════════════════════
+// STRIDE ANIMATION
+// ═══════════════════════════════════════════════
+const S_INPUT = [[3,1,2,0,1],[0,2,1,3,2],[1,0,3,1,0],[2,1,0,2,1],[0,3,1,0,2]];
+const stride1pos=[[0,0],[0,1],[0,2],[1,0],[1,1],[1,2],[2,0],[2,1],[2,2]];
+const stride2pos=[[0,0],[0,2],[2,0],[2,2]];
+let s1step=0,s2step=0,sTimer=null;
+
+function buildStrideGrid(id, rows, cols, hlPositions, step, filterSize) {
+  const el=document.getElementById(id); if(!el) return;
+  el.innerHTML='';
+  const [hr,hc]=hlPositions[step]||[-1,-1];
+  for(let r=0;r<rows;r++) for(let c=0;c<cols;c++) {
+    const d=document.createElement('div');
+    const inWin=(r>=hr&&r<hr+filterSize&&c>=hc&&c<hc+filterSize);
+    d.style.cssText=`width:36px;height:36px;border-radius:4px;display:flex;align-items:center;justify-content:center;font-family:var(--mono);font-size:12px;font-weight:600;transition:all .3s;border:1px solid ${inWin?'var(--accent)':'var(--border)'};background:${inWin?'rgba(79,142,247,.25)':'var(--surface2)'};color:${inWin?'var(--accent)':'var(--text)'}`;
+    d.textContent=S_INPUT[r][c]; el.appendChild(d);
+  }
+}
+function strideReset(){ clearInterval(sTimer); s1step=0; s2step=0; buildStrideGrid('stride1-grid',5,5,stride1pos,0,3); buildStrideGrid('stride2-grid',5,5,stride2pos,0,3); const p1=document.getElementById('stride1-pos'); if(p1) p1.textContent='Position 1/9'; const p2=document.getElementById('stride2-pos'); if(p2) p2.textContent='Position 1/4'; }
+function strideAnim(){
+  clearInterval(sTimer); s1step=0; s2step=0;
+  sTimer=setInterval(()=>{
+    if(s1step<9){ buildStrideGrid('stride1-grid',5,5,stride1pos,s1step,3); const p=document.getElementById('stride1-pos'); if(p) p.textContent=`Position ${s1step+1}/9`; s1step++; }
+    if(s2step<4){ buildStrideGrid('stride2-grid',5,5,stride2pos,s2step,3); const p=document.getElementById('stride2-pos'); if(p) p.textContent=`Position ${s2step+1}/4`; s2step++; }
+    if(s1step>=9&&s2step>=4) clearInterval(sTimer);
+  },700);
+}
+
+// ═══════════════════════════════════════════════
+// POOLING ANIMATION
+// ═══════════════════════════════════════════════
+const POOL_IN=[[8,4,3,1],[6,2,5,2],[1,3,9,0],[2,4,7,3]];
+const POOL_REGIONS=[[[0,0],[0,1],[1,0],[1,1]],[[0,2],[0,3],[1,2],[1,3]],[[2,0],[2,1],[3,0],[3,1]],[[2,2],[2,3],[3,2],[3,3]]];
+const POOL_OUT=[[8,5],[4,9]];
+let poolStep=-1, poolTimer=null;
+
+function buildPoolUI(){
+  const inp=document.getElementById('pool-input'); const out=document.getElementById('pool-output');
+  if(!inp) return; inp.innerHTML=''; out.innerHTML='';
+  POOL_IN.flat().forEach((v,i)=>{
+    const d=document.createElement('div');
+    d.style.cssText='background:var(--surface2);border:1px solid var(--border);border-radius:4px;width:44px;height:44px;display:flex;align-items:center;justify-content:center;font-family:var(--mono);font-size:15px;font-weight:600;transition:all .3s';
+    d.textContent=v; d.id='pi-'+i; inp.appendChild(d);
+  });
+  for(let i=0;i<4;i++){
+    const d=document.createElement('div');
+    d.style.cssText='background:var(--surface2);border:1px solid var(--border);border-radius:4px;width:44px;height:44px;display:flex;align-items:center;justify-content:center;font-family:var(--mono);font-size:15px;font-weight:600;color:var(--accent2);transition:all .3s';
+    d.textContent='?'; d.id='po-'+i; out.appendChild(d);
+  }
+  const ex=document.getElementById('pool-explain'); if(ex) ex.textContent='Press Play to see each 2×2 region';
+}
+function poolPlay(){
+  clearInterval(poolTimer); poolStep=0;
+  poolTimer=setInterval(()=>{
+    // clear
+    for(let i=0;i<16;i++){const el=document.getElementById('pi-'+i);if(el){el.style.background='var(--surface2)';el.style.border='1px solid var(--border)';el.style.color='var(--text)';}}
+    if(poolStep>=4){clearInterval(poolTimer);return;}
+    const region=POOL_REGIONS[poolStep];
+    const vals=region.map(([r,c])=>POOL_IN[r][c]);
+    const maxV=Math.max(...vals);
+    region.forEach(([r,c],i)=>{
+      const idx=r*4+c; const el=document.getElementById('pi-'+idx);
+      if(el){
+        const isMax=vals[i]===maxV;
+        el.style.background=isMax?'rgba(41,212,124,.3)':'rgba(79,142,247,.15)';
+        el.style.border=isMax?'2px solid var(--green)':'1px solid var(--accent)';
+        el.style.color=isMax?'var(--green)':'var(--accent)';
+      }
+    });
+    const or=Math.floor(poolStep/2), oc=poolStep%2;
+    const oel=document.getElementById('po-'+poolStep);
+    if(oel){oel.style.background='rgba(124,93,240,.25)';oel.style.border='2px solid var(--accent2)';oel.textContent=POOL_OUT[or][oc];}
+    const ex=document.getElementById('pool-explain');
+    if(ex) ex.innerHTML=`Region ${poolStep+1}/4<br>Values: [${vals.join(', ')}]<br>Max = <b style="color:var(--green)">${maxV}</b><br><span style="color:var(--muted)">No weights used — just pick max</span>`;
+    poolStep++;
+  },1100);
+}
+function poolReset(){ clearInterval(poolTimer); poolStep=-1; buildPoolUI(); }
+
+// Init on load
+window.addEventListener('load',()=>{
+  buildConvUI(); strideReset(); buildPoolUI();
+});
+</script>
+</body>
+</html>

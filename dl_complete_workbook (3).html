@@ -1,0 +1,1836 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Deep Learning Workbook — CNN + Autoencoders</title>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;600&family=IBM+Plex+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,400;0,9..144,600;1,9..144,400&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#0f1117;--sur:#181c27;--sur2:#1e2335;--bdr:#2a3050;
+  --ac:#4f8ef7;--ac2:#7c5df0;--gr:#29d47c;--ye:#f5c842;
+  --re:#f76060;--or:#f7934f;--te:#2dd4bf;
+  --tx:#d8dff0;--mu:#6b7599;
+  --mo:'IBM Plex Mono',monospace;--sa:'IBM Plex Sans',sans-serif;
+  box-sizing:border-box;
+  padding-top:env(safe-area-inset-top,0px);
+  padding-bottom:env(safe-area-inset-bottom,0px);
+}
+*,*::before,*::after{box-sizing:inherit;}
+body{margin:0;background:var(--bg);color:var(--tx);font-family:var(--sa);font-size:14px;line-height:1.65;}
+header{background:var(--sur);border-bottom:1px solid var(--bdr);padding:12px 22px;position:sticky;top:env(safe-area-inset-top,0px);z-index:200;}
+.hlogo{font-family:var(--mo);font-size:9px;color:var(--ac);letter-spacing:.14em;font-weight:600;}
+.htitle{margin:2px 0 0;font-size:14px;font-weight:600;}
+.hsub{color:var(--mu);font-size:10px;font-family:var(--mo);}
+.pbar{height:3px;background:var(--bdr);}
+.pfill{height:3px;background:linear-gradient(90deg,var(--ac),var(--ac2));width:0%;transition:width .4s;}
+
+/* Section nav */
+.snav{display:flex;gap:2px;background:var(--sur);border-bottom:1px solid var(--bdr);padding:0 16px;overflow-x:auto;flex-wrap:nowrap;}
+.stab{padding:9px 14px;cursor:pointer;font-size:11px;font-weight:600;border-bottom:2px solid transparent;color:var(--mu);white-space:nowrap;font-family:var(--mo);transition:all .2s;}
+.stab:hover{color:var(--tx);}
+.stab.active{color:var(--ac);border-bottom-color:var(--ac);}
+
+.page{display:none;max-width:860px;margin:0 auto;padding:22px 18px 80px;}
+.page.active{display:block;}
+h2{font-size:18px;font-weight:600;margin:0 0 4px;}
+h3{font-size:12px;font-weight:600;color:var(--ac);margin:20px 0 8px;font-family:var(--mo);letter-spacing:.04em;text-transform:uppercase;}
+.card{background:var(--sur);border:1px solid var(--bdr);border-radius:8px;padding:16px 20px;margin:12px 0;}
+.card.ok{border-color:var(--gr);}
+.ibox{background:var(--sur);border:1px solid var(--bdr);border-left:3px solid var(--ac);border-radius:6px;padding:12px 16px;margin:10px 0;font-size:13px;line-height:1.7;}
+.ibox b{color:var(--ac);}
+.fbox{background:var(--sur2);border:1px solid var(--bdr);border-radius:6px;padding:10px 14px;font-family:var(--mo);font-size:12px;margin:8px 0;line-height:2;}
+.fbox .v{color:var(--ye);}
+.fbox .o{color:var(--ac);}
+input.f{background:var(--sur2);border:1.5px dashed var(--ac);border-radius:4px;padding:2px 6px;width:76px;font-family:var(--mo);font-size:12px;font-weight:600;color:var(--tx);text-align:center;outline:none;transition:all .15s;vertical-align:middle;}
+input.f:focus{border-style:solid;background:rgba(79,142,247,.07);}
+input.f.c{border-color:var(--gr);color:var(--gr);background:rgba(41,212,124,.08);border-style:solid;}
+input.f.w{border-color:var(--re);color:var(--re);background:rgba(247,96,96,.08);border-style:solid;}
+input.f.wd{width:120px;}
+.fb{display:none;align-items:center;gap:8px;padding:8px 12px;border-radius:6px;font-size:12px;margin:6px 0;}
+.fb.show{display:flex;}
+.fb.ok{background:rgba(41,212,124,.12);border:1px solid var(--gr);color:var(--gr);}
+.fb.err{background:rgba(247,96,96,.12);border:1px solid var(--re);color:var(--re);}
+.btn{display:inline-flex;align-items:center;gap:5px;padding:6px 13px;border-radius:5px;border:none;cursor:pointer;font-family:var(--sa);font-size:12px;font-weight:600;transition:all .15s;}
+.bp{background:var(--ac);color:#fff;}.bp:hover{opacity:.88;}
+.bo{background:transparent;border:1.5px solid var(--bdr);color:var(--tx);}.bo:hover{border-color:var(--ac);color:var(--ac);}
+.bg2{background:var(--gr);color:#000;}.bg2:hover{opacity:.88;}
+.brow{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0 4px;}
+.note{font-size:11px;color:var(--mu);margin:4px 0;}
+.badge{display:inline-block;padding:2px 7px;border-radius:10px;font-family:var(--mo);font-size:9px;font-weight:600;}
+.ba{background:rgba(79,142,247,.15);color:var(--ac);}
+.bb{background:rgba(124,93,240,.15);color:var(--ac2);}
+.bc{background:rgba(247,147,79,.15);color:var(--or);}
+.bd{background:rgba(45,212,191,.15);color:var(--te);}
+.be{background:rgba(41,212,124,.15);color:var(--gr);}
+table{width:100%;border-collapse:collapse;font-family:var(--mo);font-size:11px;margin:8px 0;}
+th{background:var(--sur2);border:1px solid var(--bdr);padding:7px 10px;color:var(--mu);font-weight:600;text-align:left;}
+td{border:1px solid var(--bdr);padding:7px 10px;}
+tr:nth-child(even) td{background:rgba(255,255,255,.02);}
+.divider{border:none;border-top:1px solid var(--bdr);margin:18px 0;}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:10px 0;}
+.grid3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px;margin:10px 0;}
+@media(max-width:540px){.grid2,.grid3{grid-template-columns:1fr;}}
+.mini-card{background:var(--sur2);border:1px solid var(--bdr);border-radius:6px;padding:10px 12px;}
+.score-panel{background:var(--sur);border:1px solid var(--bdr);border-radius:8px;padding:14px 18px;display:flex;align-items:center;gap:20px;margin:12px 0;flex-wrap:wrap;}
+.snum{font-family:var(--mo);font-size:34px;font-weight:600;color:var(--ac);}
+.slbl{color:var(--mu);font-size:11px;}
+
+/* matrix cells */
+.mx{display:inline-grid;gap:2px;border-left:2px solid var(--mu);border-right:2px solid var(--mu);padding:4px 6px;}
+.mc{background:var(--sur2);border:1px solid var(--bdr);border-radius:3px;width:32px;height:32px;display:flex;align-items:center;justify-content:center;font-family:var(--mo);font-size:11px;font-weight:600;}
+.mc.hi{background:rgba(79,142,247,.2);border-color:var(--ac);color:var(--ac);}
+.mc.fi{background:rgba(41,212,124,.15);border-color:var(--gr);color:var(--gr);}
+.mc.ou{background:rgba(245,200,66,.15);border-color:var(--ye);color:var(--ye);}
+.mlbl{font-family:var(--mo);font-size:9px;color:var(--mu);text-align:center;margin-top:3px;}
+
+/* node */
+.nd{width:26px;height:26px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-family:var(--mo);font-size:8px;font-weight:600;border:2px solid;flex-shrink:0;}
+.ni{background:rgba(79,142,247,.15);border-color:var(--ac);color:var(--ac);}
+.ne{background:rgba(41,212,124,.15);border-color:var(--gr);color:var(--gr);}
+.nl{background:rgba(245,200,66,.25);border-color:var(--ye);color:var(--ye);}
+.nd2{background:rgba(124,93,240,.15);border-color:var(--ac2);color:var(--ac2);}
+.no{background:rgba(247,96,96,.15);border-color:var(--re);color:var(--re);}
+.pixel{border-radius:2px;width:20px;height:20px;}
+
+/* ═════════ BLOG · page 9 (scoped) ═════════ */
+.page#page9{max-width:820px;padding-top:8px}
+#page9 .bl{--serif:'Fraunces',Georgia,'Times New Roman',serif;--c-ae:#4f8ef7;--c-sp:#7c5df0;--c-co:#f7934f;--c-dn:#f5c842;--c-va:#2dd4bf;
+  font-size:16px;line-height:1.78;color:#c9d1e8}
+:where(#page9 .bl) p{margin:0 0 1.2em;max-width:66ch}
+#page9 .bl b,#page9 .bl strong{color:#eef2ff;font-weight:600}
+#page9 .bl em{color:#dfe6fb}
+#page9 .bl h2{font-family:var(--serif);font-size:clamp(26px,4.2vw,34px);line-height:1.15;letter-spacing:-.012em;font-weight:600;color:#eef2ff;margin:68px 0 16px;scroll-margin-top:96px}
+#page9 .bl h3{font-family:var(--serif);font-size:21px;font-weight:600;color:#eef2ff;text-transform:none;letter-spacing:0;margin:36px 0 10px}
+:where(#page9 .bl) h4{font-family:var(--serif);font-size:19px;font-weight:600;color:#eef2ff;margin:0 0 8px}
+#page9 .bl code{font-family:var(--mo);font-size:.86em;background:var(--sur2);border:1px solid var(--bdr);border-radius:4px;padding:1px 5px;color:#dfe6fb}
+#page9 .bl button:focus-visible,#page9 .bl summary:focus-visible,#page9 .bl input:focus-visible{outline:2px solid var(--ac);outline-offset:2px}
+
+/* hero */
+.bl-hero{padding:34px 0 26px;border-bottom:1px solid var(--bdr);margin-bottom:26px}
+.bl-hero h1{font-family:var(--serif);font-weight:600;font-size:clamp(38px,7.4vw,66px);line-height:1.03;letter-spacing:-.025em;margin:0 0 20px;color:#f3f6ff;max-width:11em}
+.bl-hero .dek{font-family:var(--serif);font-size:clamp(18px,2.7vw,22px);line-height:1.52;color:#aab4d2;max-width:35em;margin:0;font-weight:400}
+.bl-meta{display:flex;flex-wrap:wrap;gap:6px 22px;margin-top:20px;font-size:13px;color:var(--mu)}
+
+/* thesis strip */
+.lb{margin:26px 0 8px}
+.lb-lead{font-family:var(--serif);font-size:18px;color:#dfe6fb;margin:0 0 12px;max-width:none}
+.lb-row{display:flex;flex-wrap:wrap;gap:8px}
+.lb-btn{cursor:pointer;background:var(--sur);color:var(--tx);border:1.5px solid var(--bdr);border-radius:8px;padding:8px 14px;font-family:var(--sa);font-size:14px;font-weight:500;transition:border-color .15s,background .15s}
+.lb-btn:hover{border-color:var(--c)}
+.lb-btn[aria-pressed="true"]{border-color:var(--c);background:color-mix(in srgb,var(--c) 14%,var(--sur));color:#fff}
+.lb-btn i{display:inline-block;width:9px;height:9px;border-radius:50%;background:var(--c);margin-right:8px}
+.lb-panel{margin-top:12px;background:var(--sur);border:1px solid var(--bdr);border-left:4px solid var(--c);border-radius:8px;padding:18px 20px;display:grid;grid-template-columns:1.1fr 1.4fr 1fr;gap:18px}
+.lb-panel h4{font-family:var(--sa);font-size:13px;font-weight:600;color:var(--mu);margin:0 0 6px}
+.lb-panel .fm{font-family:var(--mo);font-size:12.5px;line-height:1.9;color:#eef2ff}
+.lb-panel p{font-size:14px;line-height:1.6;margin:0;max-width:none}
+@media(max-width:700px){.lb-panel{grid-template-columns:1fr;gap:14px}}
+
+/* contents */
+.toc{background:var(--sur);border:1px solid var(--bdr);border-radius:8px;padding:16px 20px;margin:26px 0 0}
+.toc-t{font-family:var(--serif);font-size:17px;font-weight:600;color:#eef2ff;margin:0 0 8px}
+.toc ol{margin:0;padding-left:22px;columns:2;column-gap:32px;font-size:14px;line-height:1.9}
+.toc li{break-inside:avoid}
+.toc button{all:unset;cursor:pointer;color:var(--ac)}
+.toc button:hover{text-decoration:underline}
+.toc button:focus-visible{outline:2px solid var(--ac);outline-offset:2px}
+@media(max-width:600px){.toc ol{columns:1}}
+
+/* dropcap + pullquote */
+.bl .lede::first-letter{font-family:var(--serif);float:left;font-size:4.1em;line-height:.82;padding:6px 10px 0 0;color:var(--ac);font-weight:600}
+.pull{font-family:var(--serif);font-style:italic;font-size:clamp(20px,3.2vw,26px);line-height:1.42;border-left:3px solid var(--ye);padding:2px 0 2px 22px;margin:32px 0;color:#f3f6ff;max-width:28em}
+
+/* tables */
+.tscroll{overflow-x:auto;margin:18px 0 24px}
+#page9 .bl table{font-family:var(--sa);font-size:14px;margin:0;min-width:520px}
+#page9 .bl th{font-family:var(--sa);font-size:13px;color:var(--mu);padding:9px 12px}
+#page9 .bl td{padding:10px 12px;vertical-align:top;line-height:1.55}
+
+/* timeline */
+.tl{margin:30px 0 6px}
+.tl-item{display:grid;grid-template-columns:96px 1fr;gap:0 20px;padding-bottom:34px}
+.tl-item:last-child{padding-bottom:0}
+.tl-year{font-family:var(--serif);font-weight:600;font-size:23px;line-height:1.2;text-align:right;color:var(--c);padding-top:1px}
+.tl-body{border-left:2px solid var(--bdr);padding-left:24px;position:relative}
+.tl-body::before{content:'';position:absolute;left:-8px;top:8px;width:14px;height:14px;border-radius:50%;background:var(--c);box-shadow:0 0 0 5px var(--bg)}
+.tl-body p{font-size:15px;line-height:1.7;margin:0 0 .7em}
+.pml{display:grid;grid-template-columns:auto 1fr;gap:6px 14px;font-size:15px;line-height:1.65;margin:10px 0 0;max-width:62ch}
+.pml dt{color:var(--c);font-weight:600;white-space:nowrap}
+.pml dd{margin:0}
+@media(max-width:580px){
+  .tl-item{grid-template-columns:1fr;gap:0}
+  .tl-year{text-align:left;padding:0 0 6px 26px}
+  .pml{grid-template-columns:1fr;gap:0}.pml dd{margin-bottom:8px}
+}
+
+/* figure container */
+.fig{background:var(--sur);border:1px solid var(--bdr);border-radius:10px;padding:18px;margin:26px 0}
+.figcap{font-size:12.5px;color:var(--mu);line-height:1.6;margin:12px 0 0}
+.fig-t{font-family:var(--serif);font-size:18px;font-weight:600;color:#eef2ff;margin:0 0 4px}
+.fig-s{font-size:13.5px;color:var(--mu);margin:0 0 14px;line-height:1.55;max-width:none}
+
+/* β widget */
+.bv-grid{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:20px;align-items:start}
+@media(max-width:680px){.bv-grid{grid-template-columns:1fr}}
+#bv-svg,#dn-svg{width:100%;height:auto;display:block;background:var(--sur2);border:1px solid var(--bdr);border-radius:8px}
+.bv-side label{display:block;font-size:14px;margin-bottom:6px;color:#dfe6fb}
+.bv-side input[type=range],.dn-side input[type=range]{width:100%;accent-color:var(--ac)}
+.bv-ends{display:flex;justify-content:space-between;font-size:12px;color:var(--mu);margin:2px 0 14px}
+.meter{margin:0 0 12px}
+.mlabel{font-size:13px;color:#dfe6fb;margin-bottom:4px;display:flex;justify-content:space-between;gap:8px}
+.mlabel span{font-family:var(--mo);color:var(--mu);font-size:12px}
+.mtrack{height:8px;background:var(--sur2);border:1px solid var(--bdr);border-radius:5px;overflow:hidden}
+.mtrack i{display:block;height:100%;width:0;background:var(--c,var(--ac));transition:width .12s}
+.bv-verdict{font-size:14px;line-height:1.6;margin:10px 0 0;padding:10px 12px;background:var(--sur2);border-left:3px solid var(--ye);border-radius:0 6px 6px 0;max-width:none}
+
+/* denoiser widget */
+.dn-grid{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:20px;align-items:start}
+@media(max-width:680px){.dn-grid{grid-template-columns:1fr}}
+.dn-side label{display:block;font-size:14px;margin-bottom:6px;color:#dfe6fb}
+.dn-read{font-family:var(--mo);font-size:12.5px;line-height:1.9;color:#dfe6fb;background:var(--sur2);border:1px solid var(--bdr);border-radius:6px;padding:10px 12px;margin:14px 0 0}
+.dn-read b{color:var(--ye)}
+.dn-chk{display:flex;align-items:center;gap:8px;font-size:14px;margin:12px 0 4px;color:#dfe6fb}
+
+/* chain */
+.chain{display:flex;flex-wrap:wrap;align-items:stretch;gap:8px;margin:22px 0}
+.chain .nd{flex:1 1 130px;background:var(--sur);border:1px solid var(--bdr);border-top:3px solid var(--c,var(--ye));border-radius:6px;padding:10px 12px;font-size:13.5px;line-height:1.5}
+.chain .nd b{display:block;font-family:var(--serif);font-size:16px;margin-bottom:2px}
+.chain .nd span{color:var(--mu);font-size:12.5px}
+.chain .ar{align-self:center;color:var(--mu);font-size:18px}
+@media(max-width:640px){.chain .ar{display:none}}
+
+/* two-column compare */
+.cmp{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:18px 0}
+@media(max-width:600px){.cmp{grid-template-columns:1fr}}
+.cmp>div{background:var(--sur);border:1px solid var(--bdr);border-radius:8px;padding:14px 16px;font-size:14.5px;line-height:1.65}
+.cmp>div p{font-size:14.5px;line-height:1.65;margin:0 0 .6em}
+.cmp h4{margin-bottom:6px}
+
+/* callout */
+.callout{background:var(--sur);border:1px solid var(--bdr);border-left:4px solid var(--c,var(--ac));border-radius:0 8px 8px 0;padding:14px 18px;margin:22px 0}
+.callout h4{margin:0 0 6px}
+.callout p{font-size:15px;line-height:1.7;margin:0 0 .6em;max-width:none}
+.callout p:last-child{margin-bottom:0}
+
+/* application cards */
+.apps{display:grid;grid-template-columns:repeat(2,1fr);gap:12px;margin:22px 0}
+@media(max-width:640px){.apps{grid-template-columns:1fr}}
+.app{background:var(--sur);border:1px solid var(--bdr);border-top:3px solid var(--c);border-radius:8px;padding:14px 16px}
+.app h4{margin:0 0 2px;font-size:18px}
+.app .tag{font-size:12.5px;color:var(--c);font-weight:600;margin:0 0 8px;max-width:none}
+.app p{font-size:14.5px;line-height:1.65;margin:0 0 .6em;max-width:none}
+.app p:last-child{margin:0}
+.app .cv{color:var(--mu);font-size:13.5px}
+
+/* code */
+.codewrap{position:relative;margin:20px 0}
+pre.code{background:#0a0d15;border:1px solid var(--bdr);border-radius:8px;padding:16px 18px;overflow-x:auto;font-family:var(--mo);font-size:12.5px;line-height:1.7;color:#cdd6f4;margin:0;tab-size:4}
+pre.code .cm{color:#6b7599;font-style:italic}
+pre.code .kw{color:#b79cff}
+pre.code .st{color:#8fe3b0}
+pre.code .nu{color:#f5c842}
+.copybtn{position:absolute;top:8px;right:8px;background:var(--sur2);border:1px solid var(--bdr);color:var(--tx);border-radius:5px;padding:4px 10px;font-family:var(--sa);font-size:12px;cursor:pointer}
+.copybtn:hover{border-color:var(--ac);color:var(--ac)}
+
+/* teaching plan + details */
+.plan{margin:20px 0;border:1px solid var(--bdr);border-radius:8px;overflow:hidden}
+.plan>div{display:grid;grid-template-columns:96px 1fr;gap:16px;padding:12px 16px;border-top:1px solid var(--bdr);font-size:14.5px;line-height:1.65}
+.plan>div:first-child{border-top:none}
+.plan .mn{font-family:var(--mo);font-size:12.5px;color:var(--ac);padding-top:2px}
+.plan b{display:block;margin-bottom:2px}
+@media(max-width:560px){.plan>div{grid-template-columns:1fr;gap:2px}}
+#page9 details{background:var(--sur);border:1px solid var(--bdr);border-radius:8px;margin:10px 0;padding:0}
+#page9 summary{cursor:pointer;padding:12px 16px;font-size:15px;color:#eef2ff;list-style:none;display:flex;gap:10px;align-items:baseline}
+#page9 summary::-webkit-details-marker{display:none}
+#page9 summary::before{content:'+';font-family:var(--mo);color:var(--ac);font-weight:600;width:14px;flex:none}
+#page9 details[open] summary::before{content:'–'}
+#page9 details .ans{padding:0 16px 14px 40px;font-size:14.5px;line-height:1.7;color:#c9d1e8}
+#page9 details .ans p{font-size:14.5px;margin:0}
+
+/* references */
+.refs{font-size:14px;line-height:1.65;padding-left:0;list-style:none;margin:10px 0}
+.refs li{padding:6px 0 6px 0;border-top:1px solid var(--bdr)}
+.refs li:first-child{border-top:none}
+.refs .yr{font-family:var(--mo);color:var(--ac);font-size:12.5px;margin-right:8px}
+.refs em{color:#dfe6fb}
+.bl-foot{margin-top:56px;padding-top:22px;border-top:1px solid var(--bdr)}
+
+/* layer-size diagram */
+.layers{display:flex;align-items:flex-end;justify-content:space-between;gap:6px;padding:6px 4px 0;overflow-x:auto}
+.ly{flex:1 1 0;min-width:52px;display:flex;flex-direction:column;align-items:center;gap:4px;text-align:center}
+.ly i{display:block;width:70%;max-width:44px;background:var(--sur2);border:1.5px solid var(--bdr);border-radius:4px}
+.ly b{font-family:var(--mo);font-size:13px;color:#eef2ff}
+.ly span{font-size:11.5px;color:var(--mu);line-height:1.3}
+.ly.hot i{background:color-mix(in srgb,var(--c-sp) 35%,var(--sur2));border-color:var(--c-sp)}
+.ly.hot b{color:var(--c-sp)}
+.ly.hot span{color:#c9b8ff;font-weight:600}
+
+</style>
+</head>
+<body>
+<header>
+  <div class="hlogo">VFSTR · DEEP LEARNING · B.TECH III YEAR DATA SCIENCE</div>
+  <div class="htitle">Complete Workbook — CNN Architectures &amp; Autoencoders</div>
+  <div class="hsub">Filters · Stride · Pooling · AlexNet · ZFNet · LeNet · Undercomplete · Sparse · Contractive · Denoising · VAE · Representation Power</div>
+</header>
+<div class="pbar"><div class="pfill" id="pbar"></div></div>
+
+<div class="snav">
+  <div class="stab active" onclick="goTab(0)">① CNN Concepts</div>
+  <div class="stab" onclick="goTab(1)">② LeNet-5</div>
+  <div class="stab" onclick="goTab(2)">③ AlexNet</div>
+  <div class="stab" onclick="goTab(3)">④ ZFNet</div>
+  <div class="stab" onclick="goTab(4)">⑤ AE — What &amp; Why</div>
+  <div class="stab" onclick="goTab(5)">⑥ AE Types</div>
+  <div class="stab" onclick="goTab(6)">⑦ Representation</div>
+  <div class="stab" onclick="goTab(7)">⑧ Exercises</div>
+  <div class="stab" onclick="goTab(8)">⑨ Score</div>
+  <div class="stab" onclick="goBlog()">⑩ The Story (Blog)</div>
+</div>
+
+<!-- ══════ PAGE 0 — CNN CONCEPTS ══════ -->
+<div class="page active" id="page0">
+  <h2>CNN Core Concepts — Filter, Stride, Pooling</h2>
+
+  <h3>What is a Filter?</h3>
+  <div class="ibox">A <b>filter (kernel)</b> is a small grid of learnable weights. It slides across the input, computes a dot product at each position, and produces one value in the output feature map. The network learns these weights automatically via backpropagation — we never hand-design them.</div>
+  <div class="grid3">
+    <div class="mini-card" style="border-color:var(--gr)">
+      <div style="font-family:var(--mo);font-size:9px;color:var(--gr);margin-bottom:6px">VERTICAL EDGE</div>
+      <div class="mx" style="grid-template-columns:repeat(3,28px)">
+        <div class="mc fi">-1</div><div class="mc fi">0</div><div class="mc fi">1</div>
+        <div class="mc fi">-2</div><div class="mc fi">0</div><div class="mc fi">2</div>
+        <div class="mc fi">-1</div><div class="mc fi">0</div><div class="mc fi">1</div>
+      </div>
+    </div>
+    <div class="mini-card" style="border-color:var(--ac)">
+      <div style="font-family:var(--mo);font-size:9px;color:var(--ac);margin-bottom:6px">HORIZONTAL EDGE</div>
+      <div class="mx" style="grid-template-columns:repeat(3,28px)">
+        <div class="mc hi">-1</div><div class="mc hi">-2</div><div class="mc hi">-1</div>
+        <div class="mc hi">0</div><div class="mc hi">0</div><div class="mc hi">0</div>
+        <div class="mc hi">1</div><div class="mc hi">2</div><div class="mc hi">1</div>
+      </div>
+    </div>
+    <div class="mini-card" style="border-color:var(--ye)">
+      <div style="font-family:var(--mo);font-size:9px;color:var(--ye);margin-bottom:6px">BLUR</div>
+      <div class="mx" style="grid-template-columns:repeat(3,28px)">
+        <div class="mc ou" style="font-size:9px">1/9</div><div class="mc ou" style="font-size:9px">1/9</div><div class="mc ou" style="font-size:9px">1/9</div>
+        <div class="mc ou" style="font-size:9px">1/9</div><div class="mc ou" style="font-size:9px">1/9</div><div class="mc ou" style="font-size:9px">1/9</div>
+        <div class="mc ou" style="font-size:9px">1/9</div><div class="mc ou" style="font-size:9px">1/9</div><div class="mc ou" style="font-size:9px">1/9</div>
+      </div>
+    </div>
+  </div>
+
+  <h3>Convolution — Worked Example</h3>
+  <div class="card">
+    <p class="note">3×3 filter on 5×5 input (stride 1, no padding). Blue = active window. Green = filter.</p>
+    <div style="display:flex;gap:16px;align-items:flex-start;flex-wrap:wrap;">
+      <div>
+        <div class="mx" style="grid-template-columns:repeat(5,32px)">
+          <div class="mc">1</div><div class="mc">2</div><div class="mc">0</div><div class="mc">1</div><div class="mc">3</div>
+          <div class="mc hi">3</div><div class="mc hi">0</div><div class="mc hi">1</div><div class="mc">2</div><div class="mc">1</div>
+          <div class="mc hi">0</div><div class="mc hi">1</div><div class="mc hi">2</div><div class="mc">1</div><div class="mc">0</div>
+          <div class="mc hi">1</div><div class="mc hi">2</div><div class="mc hi">0</div><div class="mc">3</div><div class="mc">2</div>
+          <div class="mc">2</div><div class="mc">1</div><div class="mc">3</div><div class="mc">0</div><div class="mc">1</div>
+        </div>
+        <div class="mlbl">INPUT 5×5</div>
+      </div>
+      <div style="font-size:20px;color:var(--mu);padding-top:40px">⊛</div>
+      <div>
+        <div class="mx" style="grid-template-columns:repeat(3,32px)">
+          <div class="mc fi">1</div><div class="mc fi">0</div><div class="mc fi">1</div>
+          <div class="mc fi">0</div><div class="mc fi">1</div><div class="mc fi">0</div>
+          <div class="mc fi">1</div><div class="mc fi">0</div><div class="mc fi">1</div>
+        </div>
+        <div class="mlbl">FILTER 3×3</div>
+      </div>
+      <div style="font-size:20px;color:var(--mu);padding-top:40px">=</div>
+      <div>
+        <div class="mx" style="grid-template-columns:repeat(1,32px)">
+          <div class="mc ou">7</div>
+        </div>
+        <div class="mlbl">one output<br>value</div>
+      </div>
+    </div>
+    <div class="fbox" style="margin-top:10px">
+      (3×1)+(0×0)+(1×1) + (0×0)+(1×1)+(2×0) + (1×1)+(2×0)+(0×1) = 3+0+1+0+1+0+1+0+0 = <span class="v">6</span>
+      <br><span style="color:var(--mu);font-size:10px">→ sliding this 3×3 window across all valid positions fills the output map</span>
+    </div>
+  </div>
+
+  <h3>Key Formulas</h3>
+  <div class="fbox">
+    <b>Output size:</b> &nbsp; floor( ( <span class="v">N</span> − <span class="v">F</span> + 2<span class="v">P</span> ) / <span class="v">S</span> ) + 1<br>
+    <b>Conv params:</b> &nbsp; ( <span class="v">F</span> × <span class="v">F</span> × <span class="v">C_in</span> + 1 ) × <span class="v">K</span><br>
+    <b>FC params:</b> &nbsp;&nbsp;&nbsp; ( <span class="v">N_in</span> + 1 ) × <span class="v">N_out</span><br>
+    <b>Pool params:</b> &nbsp;&nbsp; <span style="color:var(--re)">always 0 — no learnable weights</span>
+  </div>
+
+  <h3>Stride — Visual Comparison</h3>
+  <div class="grid2">
+    <div class="mini-card">
+      <div style="font-family:var(--mo);font-size:9px;color:var(--ac);margin-bottom:6px">STRIDE 1 → output 3×3 (9 positions)</div>
+      <div style="display:grid;grid-template-columns:repeat(5,28px);gap:2px" id="s1g"></div>
+    </div>
+    <div class="mini-card">
+      <div style="font-family:var(--mo);font-size:9px;color:var(--ye);margin-bottom:6px">STRIDE 2 → output 2×2 (4 positions)</div>
+      <div style="display:grid;grid-template-columns:repeat(5,28px);gap:2px" id="s2g"></div>
+    </div>
+  </div>
+  <div class="brow">
+    <button class="btn bp" onclick="strideAnim()">▶ Animate Stride</button>
+    <button class="btn bo" onclick="strideReset()">↺ Reset</button>
+  </div>
+
+  <h3>Pooling — 2×2 Max Pool</h3>
+  <div class="card">
+    <div class="ibox" style="border-left-color:var(--re);font-size:12px">🔑 <b>Pooling has ZERO trainable parameters.</b> It is a fixed mathematical operation — picks the max (or average). Nothing is learned. Always params = 0 in architecture tables.</div>
+    <div style="display:flex;gap:16px;align-items:center;flex-wrap:wrap;margin-top:10px">
+      <div>
+        <div class="mx" style="grid-template-columns:repeat(4,32px)">
+          <div class="mc hi">8</div><div class="mc hi">4</div><div class="mc">3</div><div class="mc">1</div>
+          <div class="mc hi">6</div><div class="mc hi">2</div><div class="mc">5</div><div class="mc">2</div>
+          <div class="mc">1</div><div class="mc">3</div><div class="mc hi">9</div><div class="mc hi">0</div>
+          <div class="mc">2</div><div class="mc">4</div><div class="mc hi">7</div><div class="mc hi">3</div>
+        </div>
+        <div class="mlbl">Before 4×4</div>
+      </div>
+      <div style="font-size:20px;color:var(--mu)">→</div>
+      <div>
+        <div class="mx" style="grid-template-columns:repeat(2,32px)">
+          <div class="mc ou">8</div><div class="mc ou">5</div>
+          <div class="mc ou">4</div><div class="mc ou">9</div>
+        </div>
+        <div class="mlbl">After 2×2</div>
+      </div>
+      <div class="fbox" style="flex:1;min-width:160px">
+        Region 1: max(8,4,6,2)=<span class="v">8</span><br>
+        Region 2: max(3,1,5,2)=<span class="v">5</span><br>
+        Region 3: max(1,3,2,4)=<span class="v">4</span><br>
+        Region 4: max(9,0,7,3)=<span class="v">9</span>
+      </div>
+    </div>
+  </div>
+
+  <h3>Summary Table</h3>
+  <table>
+    <tr><th>Concept</th><th>Learnable?</th><th>Changes size?</th><th>Parameters formula</th></tr>
+    <tr><td style="color:var(--gr)">Filter/Conv</td><td style="color:var(--gr)">✓ YES</td><td>Yes (shrinks)</td><td>(F×F×C_in+1)×K</td></tr>
+    <tr><td style="color:var(--ye)">Stride</td><td style="color:var(--re)">✗ NO</td><td>Yes (bigger S = smaller output)</td><td>0</td></tr>
+    <tr><td style="color:var(--ac2)">Pooling</td><td style="color:var(--re)">✗ NO</td><td>Yes (÷ pool size)</td><td>0</td></tr>
+    <tr><td style="color:var(--ac)">Padding</td><td style="color:var(--re)">✗ NO</td><td>Prevents shrink</td><td>0</td></tr>
+  </table>
+  <div class="brow"><button class="btn bg2" onclick="goTab(1)">Next: LeNet-5 →</button></div>
+</div>
+
+<!-- ══════ PAGE 1 — LeNet-5 ══════ -->
+<div class="page" id="page1">
+  <h2>LeNet-5 (1998) — Architecture &amp; Parameters</h2>
+  <div class="ibox">Input: <b>32×32×1</b> (grayscale). The original CNN for handwritten digit recognition. 5 layers with learnable parameters.</div>
+
+  <!-- Inline SVG architecture -->
+  <div class="card" style="overflow-x:auto">
+    <svg viewBox="0 0 660 120" style="width:100%;min-width:500px;display:block">
+      <style>.lt{font-family:'IBM Plex Mono',monospace;font-size:9px;fill:#6b7599} .lv{font-family:'IBM Plex Mono',monospace;font-size:10px;fill:#d8dff0;font-weight:600}</style>
+      <!-- boxes -->
+      <rect x="10" y="30" width="70" height="50" rx="5" fill="rgba(79,142,247,.12)" stroke="#4f8ef7" stroke-width="1.2"/>
+      <text x="45" y="52" text-anchor="middle" class="lv">INPUT</text>
+      <text x="45" y="65" text-anchor="middle" class="lt">32×32×1</text>
+      <polygon points="80,55 88,50 88,60" fill="#2a3050"/>
+
+      <rect x="90" y="25" width="75" height="60" rx="5" fill="rgba(41,212,124,.12)" stroke="#29d47c" stroke-width="1.2"/>
+      <text x="127" y="48" text-anchor="middle" class="lv">CONV5-6</text>
+      <text x="127" y="61" text-anchor="middle" class="lt">28×28×6</text>
+      <text x="127" y="74" text-anchor="middle" class="lt">p=156</text>
+      <polygon points="165,55 173,50 173,60" fill="#2a3050"/>
+
+      <rect x="175" y="30" width="70" height="50" rx="5" fill="rgba(124,93,240,.12)" stroke="#7c5df0" stroke-width="1.2"/>
+      <text x="210" y="52" text-anchor="middle" class="lv">POOL2</text>
+      <text x="210" y="65" text-anchor="middle" class="lt">14×14×6</text>
+      <polygon points="245,55 253,50 253,60" fill="#2a3050"/>
+
+      <rect x="255" y="25" width="78" height="60" rx="5" fill="rgba(41,212,124,.12)" stroke="#29d47c" stroke-width="1.2"/>
+      <text x="294" y="45" text-anchor="middle" class="lv">CONV5-16</text>
+      <text x="294" y="58" text-anchor="middle" class="lt">10×10×16</text>
+      <text x="294" y="71" text-anchor="middle" class="lt">p=2416</text>
+      <polygon points="333,55 341,50 341,60" fill="#2a3050"/>
+
+      <rect x="343" y="30" width="70" height="50" rx="5" fill="rgba(124,93,240,.12)" stroke="#7c5df0" stroke-width="1.2"/>
+      <text x="378" y="52" text-anchor="middle" class="lv">POOL2</text>
+      <text x="378" y="65" text-anchor="middle" class="lt">5×5×16</text>
+      <polygon points="413,55 421,50 421,60" fill="#2a3050"/>
+
+      <rect x="423" y="25" width="78" height="60" rx="5" fill="rgba(41,212,124,.12)" stroke="#29d47c" stroke-width="1.2"/>
+      <text x="462" y="45" text-anchor="middle" class="lv">CONV5-120</text>
+      <text x="462" y="58" text-anchor="middle" class="lt">1×1×120</text>
+      <text x="462" y="71" text-anchor="middle" class="lt">p=48120</text>
+      <polygon points="501,55 509,50 509,60" fill="#2a3050"/>
+
+      <rect x="511" y="28" width="62" height="54" rx="5" fill="rgba(245,200,66,.12)" stroke="#f5c842" stroke-width="1.2"/>
+      <text x="542" y="48" text-anchor="middle" class="lv">FC-84</text>
+      <text x="542" y="61" text-anchor="middle" class="lt">p=10164</text>
+      <polygon points="573,55 581,50 581,60" fill="#2a3050"/>
+
+      <rect x="583" y="28" width="62" height="54" rx="5" fill="rgba(247,96,96,.12)" stroke="#f76060" stroke-width="1.2"/>
+      <text x="614" y="48" text-anchor="middle" class="lv">FC-10</text>
+      <text x="614" y="61" text-anchor="middle" class="lt">p=850</text>
+
+      <text x="330" y="108" text-anchor="middle" class="lt">TOTAL PARAMS: 61,706</text>
+    </svg>
+  </div>
+
+  <h3>Step-by-Step Parameter Calculations</h3>
+  <div class="fbox">
+    <b>CONV5-6:</b> (5×5×1+1)×6 = 26×6 = <span class="v">156</span><br>
+    <b>CONV5-16:</b> (5×5×6+1)×16 = 151×16 = <span class="v">2,416</span><br>
+    <b>CONV5-120:</b> (5×5×16+1)×120 = 401×120 = <span class="v">48,120</span><br>
+    <b>FC-84:</b> (120+1)×84 = <span class="v">10,164</span><br>
+    <b>FC-10:</b> (84+1)×10 = <span class="v">850</span><br>
+    ─────────────────────────<br>
+    <b>TOTAL: <span class="v">61,706</span></b>
+  </div>
+  <table>
+    <tr><th>Layer</th><th>Output Shape</th><th>Parameters</th><th>Memory</th></tr>
+    <tr><td>Input</td><td>32×32×1</td><td>0</td><td>1.0K</td></tr>
+    <tr><td style="color:var(--gr)">Conv5-6</td><td>28×28×6</td><td>156</td><td>4.7K</td></tr>
+    <tr><td style="color:var(--ac2)">Pool2</td><td>14×14×6</td><td>0</td><td>1.2K</td></tr>
+    <tr><td style="color:var(--gr)">Conv5-16</td><td>10×10×16</td><td>2,416</td><td>1.6K</td></tr>
+    <tr><td style="color:var(--ac2)">Pool2</td><td>5×5×16</td><td>0</td><td>400</td></tr>
+    <tr><td style="color:var(--gr)">Conv5-120</td><td>1×1×120</td><td>48,120</td><td>120</td></tr>
+    <tr><td style="color:var(--ye)">FC-84</td><td>1×1×84</td><td>10,164</td><td>84</td></tr>
+    <tr><td style="color:var(--ye)">FC-10</td><td>1×1×10</td><td>850</td><td>10</td></tr>
+    <tr style="font-weight:600"><td>TOTAL</td><td>—</td><td>61,706</td><td>≈9.1K</td></tr>
+  </table>
+  <div class="brow"><button class="btn bg2" onclick="goTab(2)">Next: AlexNet →</button></div>
+</div>
+
+<!-- ══════ PAGE 2 — AlexNet ══════ -->
+<div class="page" id="page2">
+  <h2>AlexNet (2012) — Architecture &amp; Parameters</h2>
+  <div class="ibox">Input: <b>227×227×3</b> (RGB). Won ImageNet 2012. 5 conv layers + 3 FC layers. First deep CNN to use ReLU, Dropout, and GPU training.</div>
+
+  <div class="card" style="overflow-x:auto">
+    <svg viewBox="0 0 760 130" style="width:100%;min-width:600px;display:block">
+      <style>.lt{font-family:'IBM Plex Mono',monospace;font-size:9px;fill:#6b7599} .lv{font-family:'IBM Plex Mono',monospace;font-size:10px;fill:#d8dff0;font-weight:600}</style>
+      <!-- INPUT -->
+      <rect x="4" y="35" width="72" height="55" rx="5" fill="rgba(79,142,247,.12)" stroke="#4f8ef7" stroke-width="1.2"/>
+      <text x="40" y="57" text-anchor="middle" class="lv">INPUT</text>
+      <text x="40" y="70" text-anchor="middle" class="lt">227×227×3</text>
+      <polygon points="76,62 83,57 83,67" fill="#2a3050"/>
+      <!-- C1 -->
+      <rect x="85" y="28" width="80" height="69" rx="5" fill="rgba(41,212,124,.12)" stroke="#29d47c" stroke-width="1.2"/>
+      <text x="125" y="48" text-anchor="middle" class="lv">CONV1</text>
+      <text x="125" y="60" text-anchor="middle" class="lt">55×55×96</text>
+      <text x="125" y="72" text-anchor="middle" class="lt">11×11 s4</text>
+      <text x="125" y="84" text-anchor="middle" class="lt">p=34,944</text>
+      <polygon points="165,62 172,57 172,67" fill="#2a3050"/>
+      <!-- P1 -->
+      <rect x="174" y="35" width="60" height="55" rx="5" fill="rgba(124,93,240,.12)" stroke="#7c5df0" stroke-width="1.2"/>
+      <text x="204" y="57" text-anchor="middle" class="lv">POOL1</text>
+      <text x="204" y="70" text-anchor="middle" class="lt">27×27×96</text>
+      <polygon points="234,62 241,57 241,67" fill="#2a3050"/>
+      <!-- C2 -->
+      <rect x="243" y="28" width="76" height="69" rx="5" fill="rgba(41,212,124,.12)" stroke="#29d47c" stroke-width="1.2"/>
+      <text x="281" y="48" text-anchor="middle" class="lv">CONV2</text>
+      <text x="281" y="60" text-anchor="middle" class="lt">27×27×256</text>
+      <text x="281" y="72" text-anchor="middle" class="lt">5×5 p2</text>
+      <text x="281" y="84" text-anchor="middle" class="lt">p=614,656</text>
+      <polygon points="319,62 326,57 326,67" fill="#2a3050"/>
+      <!-- P2 -->
+      <rect x="328" y="35" width="60" height="55" rx="5" fill="rgba(124,93,240,.12)" stroke="#7c5df0" stroke-width="1.2"/>
+      <text x="358" y="57" text-anchor="middle" class="lv">POOL2</text>
+      <text x="358" y="70" text-anchor="middle" class="lt">13×13×256</text>
+      <polygon points="388,62 395,57 395,67" fill="#2a3050"/>
+      <!-- C3-5 -->
+      <rect x="397" y="28" width="88" height="69" rx="5" fill="rgba(41,212,124,.12)" stroke="#29d47c" stroke-width="1.2"/>
+      <text x="441" y="45" text-anchor="middle" class="lv">CONV3-5</text>
+      <text x="441" y="57" text-anchor="middle" class="lt">384/384/256</text>
+      <text x="441" y="69" text-anchor="middle" class="lt">3×3 p1</text>
+      <text x="441" y="81" text-anchor="middle" class="lt">p=3,097,600</text>
+      <polygon points="485,62 492,57 492,67" fill="#2a3050"/>
+      <!-- P3 -->
+      <rect x="494" y="35" width="55" height="55" rx="5" fill="rgba(124,93,240,.12)" stroke="#7c5df0" stroke-width="1.2"/>
+      <text x="521" y="57" text-anchor="middle" class="lv">POOL3</text>
+      <text x="521" y="70" text-anchor="middle" class="lt">6×6×256</text>
+      <polygon points="549,62 556,57 556,67" fill="#2a3050"/>
+      <!-- FC -->
+      <rect x="558" y="28" width="88" height="69" rx="5" fill="rgba(245,200,66,.12)" stroke="#f5c842" stroke-width="1.2"/>
+      <text x="602" y="45" text-anchor="middle" class="lv">FC×3</text>
+      <text x="602" y="57" text-anchor="middle" class="lt">4096→4096</text>
+      <text x="602" y="69" text-anchor="middle" class="lt">→1000</text>
+      <text x="602" y="81" text-anchor="middle" class="lt">p=58,631,144</text>
+      <!-- total -->
+      <text x="380" y="118" text-anchor="middle" class="lt">TOTAL: 62,378,344 params (~62M) — 95% in FC layers</text>
+    </svg>
+  </div>
+
+  <h3>Layer-by-Layer Calculations</h3>
+  <div class="fbox">
+    <b>CONV1</b> (11×11, 96 filters, s4): out=(227-11)/4+1=<span class="v">55</span>, p=(121×3+1)×96=<span class="v">34,944</span><br>
+    <b>POOL1</b> (3×3 s2): out=(55-3)/2+1=<span class="v">27</span>, p=<span style="color:var(--re)">0</span><br>
+    <b>CONV2</b> (5×5, 256, pad2): out=(27-5+4)/1+1=<span class="v">27</span>, p=(25×96+1)×256=<span class="v">614,656</span><br>
+    <b>POOL2</b> (3×3 s2): out=(27-3)/2+1=<span class="v">13</span>, p=<span style="color:var(--re)">0</span><br>
+    <b>CONV3</b> (3×3, 384, pad1): out=<span class="v">13</span>, p=(9×256+1)×384=<span class="v">885,120</span><br>
+    <b>CONV4</b> (3×3, 384, pad1): out=<span class="v">13</span>, p=(9×384+1)×384=<span class="v">1,327,488</span><br>
+    <b>CONV5</b> (3×3, 256, pad1): out=<span class="v">13</span>, p=(9×384+1)×256=<span class="v">884,992</span><br>
+    <b>POOL3</b> (3×3 s2): out=<span class="v">6×6×256</span>=9216 neurons, p=<span style="color:var(--re)">0</span><br>
+    <b>FC-1</b>: (9216+1)×4096=<span class="v">37,752,832</span><br>
+    <b>FC-2</b>: (4096+1)×4096=<span class="v">16,781,312</span><br>
+    <b>FC-3</b>: (4096+1)×1000=<span class="v">4,097,000</span>
+  </div>
+  <div class="brow"><button class="btn bg2" onclick="goTab(3)">Next: ZFNet →</button></div>
+</div>
+
+<!-- ══════ PAGE 3 — ZFNet ══════ -->
+<div class="page" id="page3">
+  <h2>ZFNet (2013) — AlexNet with Better Conv1 &amp; Conv2</h2>
+  <div class="ibox">Input: <b>224×224×3</b>. Same structure as AlexNet. Only <b>two changes</b>: Conv1 uses 7×7 s2 (instead of 11×11 s4), Conv2 uses 5×5 s2. This preserves more spatial detail in early layers. Total params ≈ same as AlexNet.</div>
+
+  <h3>The Only Difference — Conv1 Comparison</h3>
+  <div class="grid2">
+    <div class="mini-card" style="border-color:var(--ac)">
+      <div style="font-family:var(--mo);font-size:9px;color:var(--ac);margin-bottom:6px">ALEXNET CONV1</div>
+      <div class="fbox" style="font-size:11px">
+        Filter: 11×11, Stride: 4<br>
+        Output: 55×55×96<br>
+        Params: (121×3+1)×96 = <span class="v">34,944</span><br>
+        Problem: stride 4 loses fine detail
+      </div>
+    </div>
+    <div class="mini-card" style="border-color:var(--ye)">
+      <div style="font-family:var(--mo);font-size:9px;color:var(--ye);margin-bottom:6px">ZFNET CONV1 ★ CHANGED</div>
+      <div class="fbox" style="font-size:11px">
+        Filter: 7×7, Stride: 2, Pad: 1<br>
+        Output: 110×110×96<br>
+        Params: (49×3+1)×96 = <span class="v">14,208</span><br>
+        Fix: finer spatial resolution kept
+      </div>
+    </div>
+  </div>
+
+  <div class="card" style="overflow-x:auto">
+    <svg viewBox="0 0 760 130" style="width:100%;min-width:600px;display:block">
+      <style>.lt{font-family:'IBM Plex Mono',monospace;font-size:9px;fill:#6b7599} .lv{font-family:'IBM Plex Mono',monospace;font-size:10px;fill:#d8dff0;font-weight:600}</style>
+      <rect x="4" y="35" width="72" height="55" rx="5" fill="rgba(79,142,247,.12)" stroke="#4f8ef7" stroke-width="1.2"/>
+      <text x="40" y="57" text-anchor="middle" class="lv">INPUT</text>
+      <text x="40" y="70" text-anchor="middle" class="lt">224×224×3</text>
+      <polygon points="76,62 83,57 83,67" fill="#2a3050"/>
+      <!-- C1 changed -->
+      <rect x="85" y="24" width="80" height="76" rx="5" fill="rgba(245,200,66,.15)" stroke="#f5c842" stroke-width="2"/>
+      <text x="125" y="42" text-anchor="middle" class="lv">CONV1 ★</text>
+      <text x="125" y="54" text-anchor="middle" class="lt">110×110×96</text>
+      <text x="125" y="66" text-anchor="middle" class="lt">7×7 s2 p1</text>
+      <text x="125" y="78" text-anchor="middle" class="lt">p=14,208</text>
+      <text x="125" y="90" text-anchor="middle" style="font-size:8px;fill:#f5c842;font-family:'IBM Plex Mono',monospace">changed</text>
+      <polygon points="165,62 172,57 172,67" fill="#2a3050"/>
+      <!-- P1 -->
+      <rect x="174" y="35" width="62" height="55" rx="5" fill="rgba(124,93,240,.12)" stroke="#7c5df0" stroke-width="1.2"/>
+      <text x="205" y="55" text-anchor="middle" class="lv">POOL1</text>
+      <text x="205" y="67" text-anchor="middle" class="lt">55×55×96</text>
+      <text x="205" y="79" text-anchor="middle" class="lt">3×3 s2 p1</text>
+      <polygon points="236,62 243,57 243,67" fill="#2a3050"/>
+      <!-- C2 changed -->
+      <rect x="245" y="24" width="78" height="76" rx="5" fill="rgba(245,200,66,.15)" stroke="#f5c842" stroke-width="2"/>
+      <text x="284" y="42" text-anchor="middle" class="lv">CONV2 ★</text>
+      <text x="284" y="54" text-anchor="middle" class="lt">26×26×256</text>
+      <text x="284" y="66" text-anchor="middle" class="lt">5×5 s2</text>
+      <text x="284" y="78" text-anchor="middle" class="lt">p=614,656</text>
+      <text x="284" y="90" text-anchor="middle" style="font-size:8px;fill:#f5c842;font-family:'IBM Plex Mono',monospace">changed</text>
+      <polygon points="323,62 330,57 330,67" fill="#2a3050"/>
+      <!-- P2 -->
+      <rect x="332" y="35" width="60" height="55" rx="5" fill="rgba(124,93,240,.12)" stroke="#7c5df0" stroke-width="1.2"/>
+      <text x="362" y="57" text-anchor="middle" class="lv">POOL2</text>
+      <text x="362" y="70" text-anchor="middle" class="lt">13×13×256</text>
+      <polygon points="392,62 399,57 399,67" fill="#2a3050"/>
+      <!-- C3-5 same -->
+      <rect x="401" y="30" width="80" height="64" rx="5" fill="rgba(41,212,124,.12)" stroke="#29d47c" stroke-width="1.2"/>
+      <text x="441" y="48" text-anchor="middle" class="lv">CONV3-5</text>
+      <text x="441" y="60" text-anchor="middle" class="lt">same as</text>
+      <text x="441" y="72" text-anchor="middle" class="lt">AlexNet</text>
+      <text x="441" y="84" text-anchor="middle" class="lt">p=3,097,600</text>
+      <polygon points="481,62 488,57 488,67" fill="#2a3050"/>
+      <!-- P3 -->
+      <rect x="490" y="35" width="55" height="55" rx="5" fill="rgba(124,93,240,.12)" stroke="#7c5df0" stroke-width="1.2"/>
+      <text x="517" y="57" text-anchor="middle" class="lv">POOL3</text>
+      <text x="517" y="70" text-anchor="middle" class="lt">6×6×256</text>
+      <polygon points="545,62 552,57 552,67" fill="#2a3050"/>
+      <!-- FC same -->
+      <rect x="554" y="30" width="86" height="64" rx="5" fill="rgba(245,200,66,.12)" stroke="#f5c842" stroke-width="1.2"/>
+      <text x="597" y="48" text-anchor="middle" class="lv">FC×3</text>
+      <text x="597" y="60" text-anchor="middle" class="lt">same as</text>
+      <text x="597" y="72" text-anchor="middle" class="lt">AlexNet</text>
+      <text x="597" y="84" text-anchor="middle" class="lt">p=58,631,144</text>
+      <text x="380" y="118" text-anchor="middle" class="lt">TOTAL: 62,357,608 — ★ = changed layers   rest identical to AlexNet</text>
+    </svg>
+  </div>
+
+  <h3>Side-by-Side Table</h3>
+  <table>
+    <tr><th>Layer</th><th>AlexNet output</th><th>AlexNet params</th><th>ZFNet output</th><th>ZFNet params</th></tr>
+    <tr><td style="color:var(--ye)">Conv1 ★</td><td>55×55×96</td><td>34,944</td><td>110×110×96</td><td>14,208</td></tr>
+    <tr><td style="color:var(--ac2)">Pool1</td><td>27×27×96</td><td>0</td><td>55×55×96</td><td>0</td></tr>
+    <tr><td style="color:var(--ye)">Conv2 ★</td><td>27×27×256</td><td>614,656</td><td>26×26×256</td><td>614,656</td></tr>
+    <tr><td style="color:var(--ac2)">Pool2</td><td>13×13×256</td><td>0</td><td>13×13×256</td><td>0</td></tr>
+    <tr><td style="color:var(--gr)">Conv3–5</td><td colspan="2" style="text-align:center">same</td><td colspan="2" style="text-align:center">same</td></tr>
+    <tr><td style="color:var(--gr)">FC×3</td><td colspan="2" style="text-align:center">same</td><td colspan="2" style="text-align:center">same</td></tr>
+    <tr style="font-weight:600"><td>TOTAL</td><td></td><td>62,378,344</td><td></td><td>62,357,608</td></tr>
+  </table>
+  <div class="ibox" style="border-left-color:var(--ye);font-size:12px">💡 ZFNet's improvement came from <b>Deconvnet visualisation</b> — not more parameters. By visualising what each layer learned, researchers found AlexNet's 11×11 stride-4 kernel was too aggressive. The 7×7 fix improved top-5 accuracy by ~1.7%.</div>
+  <div class="brow"><button class="btn bg2" onclick="goTab(4)">Next: Autoencoders →</button></div>
+</div>
+
+<!-- ══════ PAGE 4 — AE WHAT & WHY ══════ -->
+<div class="page" id="page4">
+  <h2>Autoencoder — What It Is &amp; Why</h2>
+  <div class="ibox"><b>One-line definition:</b> An autoencoder is a neural network trained to copy its input to its output <i>through a bottleneck</i>. The bottleneck forces it to learn the most important structure in the data.</div>
+
+  <h3>The Two-MLP Structure</h3>
+  <div class="card" style="overflow-x:auto">
+    <svg viewBox="0 0 660 200" style="width:100%;min-width:500px;display:block">
+      <defs>
+        <marker id="arr" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+          <path d="M2 2L8 5L2 8" fill="none" stroke="#2a3050" stroke-width="1.5" stroke-linecap="round"/>
+        </marker>
+      </defs>
+      <!-- shading -->
+      <rect x="50" y="20" width="210" height="155" rx="10" fill="rgba(79,142,247,.05)" stroke="#185FA5" stroke-width="0.6" stroke-dasharray="4 3"/>
+      <text x="155" y="38" text-anchor="middle" style="font-family:'IBM Plex Mono',monospace;font-size:10px;fill:#185FA5">encoder  f(·)</text>
+      <rect x="400" y="20" width="210" height="155" rx="10" fill="rgba(41,212,124,.05)" stroke="#0F6E56" stroke-width="0.6" stroke-dasharray="4 3"/>
+      <text x="505" y="38" text-anchor="middle" style="font-family:'IBM Plex Mono',monospace;font-size:10px;fill:#0F6E56">decoder  g(·)</text>
+      <!-- connections -->
+      <line x1="82" y1="70" x2="158" y2="85" stroke="#B5D4F4" stroke-width="0.8"/>
+      <line x1="82" y1="100" x2="158" y2="95" stroke="#B5D4F4" stroke-width="0.8"/>
+      <line x1="82" y1="130" x2="158" y2="115" stroke="#B5D4F4" stroke-width="0.8"/>
+      <line x1="82" y1="70" x2="158" y2="115" stroke="#B5D4F4" stroke-width="0.8" opacity=".5"/>
+      <line x1="82" y1="130" x2="158" y2="85" stroke="#B5D4F4" stroke-width="0.8" opacity=".5"/>
+      <line x1="180" y1="85" x2="318" y2="100" stroke="#B5D4F4" stroke-width="0.8"/>
+      <line x1="180" y1="95" x2="318" y2="105" stroke="#B5D4F4" stroke-width="0.8"/>
+      <line x1="180" y1="115" x2="318" y2="108" stroke="#B5D4F4" stroke-width="0.8"/>
+      <line x1="342" y1="100" x2="478" y2="85" stroke="#9FE1CB" stroke-width="0.8"/>
+      <line x1="342" y1="105" x2="478" y2="100" stroke="#9FE1CB" stroke-width="0.8"/>
+      <line x1="342" y1="108" x2="478" y2="115" stroke="#9FE1CB" stroke-width="0.8"/>
+      <line x1="500" y1="85" x2="578" y2="70" stroke="#9FE1CB" stroke-width="0.8"/>
+      <line x1="500" y1="100" x2="578" y2="100" stroke="#9FE1CB" stroke-width="0.8"/>
+      <line x1="500" y1="115" x2="578" y2="130" stroke="#9FE1CB" stroke-width="0.8"/>
+      <line x1="500" y1="85" x2="578" y2="130" stroke="#9FE1CB" stroke-width="0.8" opacity=".5"/>
+      <!-- input -->
+      <circle cx="70" cy="70" r="14" fill="rgba(79,142,247,.15)" stroke="#4f8ef7" stroke-width="1.5"/>
+      <circle cx="70" cy="100" r="14" fill="rgba(79,142,247,.15)" stroke="#4f8ef7" stroke-width="1.5"/>
+      <circle cx="70" cy="130" r="14" fill="rgba(79,142,247,.15)" stroke="#4f8ef7" stroke-width="1.5"/>
+      <text x="70" y="150" text-anchor="middle" style="font-family:'IBM Plex Mono',monospace;font-size:9px;fill:#6b7599">x  (784)</text>
+      <!-- enc hidden -->
+      <circle cx="170" cy="85" r="12" fill="rgba(79,142,247,.12)" stroke="#4f8ef7" stroke-width="1.2"/>
+      <circle cx="170" cy="105" r="12" fill="rgba(79,142,247,.12)" stroke="#4f8ef7" stroke-width="1.2"/>
+      <circle cx="170" cy="118" r="12" fill="rgba(79,142,247,.12)" stroke="#4f8ef7" stroke-width="1.2"/>
+      <text x="170" y="138" text-anchor="middle" style="font-family:'IBM Plex Mono',monospace;font-size:9px;fill:#6b7599">(256)</text>
+      <!-- code -->
+      <circle cx="330" cy="100" r="18" fill="rgba(245,200,66,.25)" stroke="#854F0B" stroke-width="2"/>
+      <circle cx="330" cy="122" r="18" fill="rgba(245,200,66,.25)" stroke="#854F0B" stroke-width="2"/>
+      <text x="330" y="100" text-anchor="middle" dominant-baseline="central" style="font-family:'IBM Plex Mono',monospace;font-size:9px;fill:#633806;font-weight:600">h₁</text>
+      <text x="330" y="122" text-anchor="middle" dominant-baseline="central" style="font-family:'IBM Plex Mono',monospace;font-size:9px;fill:#633806;font-weight:600">h₂</text>
+      <text x="330" y="152" text-anchor="middle" style="font-family:'IBM Plex Mono',monospace;font-size:9px;fill:#f5c842">h  (32) bottleneck</text>
+      <!-- dec hidden -->
+      <circle cx="490" cy="85" r="12" fill="rgba(41,212,124,.12)" stroke="#29d47c" stroke-width="1.2"/>
+      <circle cx="490" cy="100" r="12" fill="rgba(41,212,124,.12)" stroke="#29d47c" stroke-width="1.2"/>
+      <circle cx="490" cy="115" r="12" fill="rgba(41,212,124,.12)" stroke="#29d47c" stroke-width="1.2"/>
+      <text x="490" y="135" text-anchor="middle" style="font-family:'IBM Plex Mono',monospace;font-size:9px;fill:#6b7599">(256) mirror</text>
+      <!-- output -->
+      <circle cx="590" cy="70" r="14" fill="rgba(41,212,124,.15)" stroke="#29d47c" stroke-width="1.5"/>
+      <circle cx="590" cy="100" r="14" fill="rgba(41,212,124,.15)" stroke="#29d47c" stroke-width="1.5"/>
+      <circle cx="590" cy="130" r="14" fill="rgba(41,212,124,.15)" stroke="#29d47c" stroke-width="1.5"/>
+      <text x="590" y="150" text-anchor="middle" style="font-family:'IBM Plex Mono',monospace;font-size:9px;fill:#6b7599">x̂  (784)</text>
+      <!-- loss arrow -->
+      <path d="M 70 148 Q 330 190 590 148" fill="none" stroke="#f76060" stroke-width="1" stroke-dasharray="4 3" marker-end="url(#arr)"/>
+      <text x="330" y="182" text-anchor="middle" style="font-family:'IBM Plex Mono',monospace;font-size:10px;fill:#f76060">loss = ‖ x − x̂ ‖²</text>
+    </svg>
+  </div>
+
+  <h3>Why so many Autoencoders? — One Diagram</h3>
+  <div class="card" style="overflow-x:auto">
+    <svg viewBox="0 0 660 300" style="width:100%;min-width:500px;display:block">
+      <!-- shared base -->
+      <rect x="180" y="8" width="300" height="46" rx="8" fill="#D3D1C7" stroke="#5F5E5A" stroke-width="0.8"/>
+      <text x="330" y="27" text-anchor="middle" style="font-family:'IBM Plex Mono',monospace;font-size:11px;fill:#2C2C2A;font-weight:600">Same architecture — always</text>
+      <text x="330" y="43" text-anchor="middle" style="font-family:'IBM Plex Mono',monospace;font-size:9px;fill:#5F5E5A">encoder → code h → decoder (mirror)</text>
+      <!-- base loss -->
+      <line x1="330" y1="54" x2="330" y2="72" stroke="#B4B2A9" stroke-width="1"/>
+      <rect x="210" y="72" width="240" height="34" rx="6" fill="#F1EFE8" stroke="#888780" stroke-width="0.8"/>
+      <text x="330" y="87" text-anchor="middle" style="font-family:'IBM Plex Mono',monospace;font-size:10px;fill:#444441;font-weight:600">Base loss: ‖ x − x̂ ‖²</text>
+      <text x="330" y="99" text-anchor="middle" style="font-family:'IBM Plex Mono',monospace;font-size:9px;fill:#5F5E5A">always present</text>
+      <!-- fork -->
+      <line x1="330" y1="106" x2="330" y2="122" stroke="#B4B2A9" stroke-width="1"/>
+      <line x1="60" y1="122" x2="600" y2="122" stroke="#B4B2A9" stroke-width="1"/>
+      <line x1="60" y1="122" x2="60" y2="142" stroke="#B4B2A9" stroke-width="1"/>
+      <line x1="195" y1="122" x2="195" y2="142" stroke="#B4B2A9" stroke-width="1"/>
+      <line x1="330" y1="122" x2="330" y2="142" stroke="#B4B2A9" stroke-width="1"/>
+      <line x1="465" y1="122" x2="465" y2="142" stroke="#B4B2A9" stroke-width="1"/>
+      <line x1="600" y1="122" x2="600" y2="142" stroke="#B4B2A9" stroke-width="1"/>
+      <!-- card 1 -->
+      <rect x="10" y="142" width="100" height="118" rx="6" fill="#E6F1FB" stroke="#185FA5" stroke-width="0.8"/>
+      <text x="60" y="160" text-anchor="middle" style="font-family:'IBM Plex Mono',monospace;font-size:9px;fill:#0C447C;font-weight:600">Undercomplete</text>
+      <line x1="18" y1="167" x2="102" y2="167" stroke="#B5D4F4" stroke-width="0.5"/>
+      <text x="60" y="180" text-anchor="middle" style="font-family:'IBM Plex Mono',monospace;font-size:8px;fill:#185FA5">Change:</text>
+      <text x="60" y="192" text-anchor="middle" style="font-family:'IBM Plex Mono',monospace;font-size:8px;fill:#0C447C">dim(h) &lt; dim(x)</text>
+      <text x="60" y="210" text-anchor="middle" style="font-family:'IBM Plex Mono',monospace;font-size:8px;fill:#185FA5">Forces:</text>
+      <text x="60" y="222" text-anchor="middle" style="font-family:'IBM Plex Mono',monospace;font-size:8px;fill:#0C447C">compression</text>
+      <!-- card 2 -->
+      <rect x="145" y="142" width="100" height="118" rx="6" fill="#EEEDFE" stroke="#534AB7" stroke-width="0.8"/>
+      <text x="195" y="160" text-anchor="middle" style="font-family:'IBM Plex Mono',monospace;font-size:9px;fill:#3C3489;font-weight:600">Sparse AE</text>
+      <line x1="153" y1="167" x2="237" y2="167" stroke="#AFA9EC" stroke-width="0.5"/>
+      <text x="195" y="180" text-anchor="middle" style="font-family:'IBM Plex Mono',monospace;font-size:8px;fill:#534AB7">Add to loss:</text>
+      <text x="195" y="192" text-anchor="middle" style="font-family:'IBM Plex Mono',monospace;font-size:9px;fill:#3C3489">+ λ ‖h‖₁</text>
+      <text x="195" y="210" text-anchor="middle" style="font-family:'IBM Plex Mono',monospace;font-size:8px;fill:#534AB7">Forces:</text>
+      <text x="195" y="222" text-anchor="middle" style="font-family:'IBM Plex Mono',monospace;font-size:8px;fill:#3C3489">h mostly zero</text>
+      <!-- card 3 -->
+      <rect x="280" y="142" width="100" height="118" rx="6" fill="#FAECE7" stroke="#993C1D" stroke-width="0.8"/>
+      <text x="330" y="157" text-anchor="middle" style="font-family:'IBM Plex Mono',monospace;font-size:9px;fill:#712B13;font-weight:600">Contractive</text>
+      <line x1="288" y1="164" x2="372" y2="164" stroke="#F0997B" stroke-width="0.5"/>
+      <text x="330" y="177" text-anchor="middle" style="font-family:'IBM Plex Mono',monospace;font-size:8px;fill:#993C1D">Add to loss:</text>
+      <text x="330" y="189" text-anchor="middle" style="font-family:'IBM Plex Mono',monospace;font-size:8px;fill:#712B13">+ λ‖∂h/∂x‖²</text>
+      <text x="330" y="207" text-anchor="middle" style="font-family:'IBM Plex Mono',monospace;font-size:8px;fill:#993C1D">Forces:</text>
+      <text x="330" y="219" text-anchor="middle" style="font-family:'IBM Plex Mono',monospace;font-size:8px;fill:#712B13">robust code</text>
+      <!-- card 4 -->
+      <rect x="415" y="142" width="100" height="118" rx="6" fill="#FAEEDA" stroke="#854F0B" stroke-width="0.8"/>
+      <text x="465" y="160" text-anchor="middle" style="font-family:'IBM Plex Mono',monospace;font-size:9px;fill:#633806;font-weight:600">Denoising</text>
+      <line x1="423" y1="167" x2="507" y2="167" stroke="#FAC775" stroke-width="0.5"/>
+      <text x="465" y="180" text-anchor="middle" style="font-family:'IBM Plex Mono',monospace;font-size:8px;fill:#854F0B">Change:</text>
+      <text x="465" y="192" text-anchor="middle" style="font-family:'IBM Plex Mono',monospace;font-size:8px;fill:#633806">input = x̃</text>
+      <text x="465" y="204" text-anchor="middle" style="font-family:'IBM Plex Mono',monospace;font-size:8px;fill:#633806">(corrupted)</text>
+      <text x="465" y="220" text-anchor="middle" style="font-family:'IBM Plex Mono',monospace;font-size:8px;fill:#633806">denoise</text>
+      <!-- card 5 -->
+      <rect x="550" y="142" width="100" height="118" rx="6" fill="#E1F5EE" stroke="#0F6E56" stroke-width="0.8"/>
+      <text x="600" y="160" text-anchor="middle" style="font-family:'IBM Plex Mono',monospace;font-size:9px;fill:#085041;font-weight:600">VAE</text>
+      <line x1="558" y1="167" x2="642" y2="167" stroke="#5DCAA5" stroke-width="0.5"/>
+      <text x="600" y="180" text-anchor="middle" style="font-family:'IBM Plex Mono',monospace;font-size:8px;fill:#0F6E56">Add to loss:</text>
+      <text x="600" y="192" text-anchor="middle" style="font-family:'IBM Plex Mono',monospace;font-size:8px;fill:#085041">+ β·KL div</text>
+      <text x="600" y="210" text-anchor="middle" style="font-family:'IBM Plex Mono',monospace;font-size:8px;fill:#0F6E56">Forces:</text>
+      <text x="600" y="222" text-anchor="middle" style="font-family:'IBM Plex Mono',monospace;font-size:8px;fill:#085041">smooth space</text>
+      <!-- bottom key -->
+      <rect x="130" y="276" width="400" height="18" rx="4" fill="var(--sur2,#1e2335)" stroke="transparent"/>
+      <text x="330" y="288" text-anchor="middle" style="font-family:'IBM Plex Mono',monospace;font-size:9px;fill:#9c9a92">same two-MLP structure — only loss or input changes</text>
+    </svg>
+  </div>
+  <div class="brow"><button class="btn bg2" onclick="goTab(5)">Next: AE Types Detail →</button></div>
+</div>
+
+<!-- ══════ PAGE 5 — AE TYPES ══════ -->
+<div class="page" id="page5">
+  <h2>Autoencoder Types — Detailed</h2>
+
+  <h3>Undercomplete AE</h3>
+  <div class="fbox">
+    Constraint: <span class="v">dim(h) &lt; dim(x)</span><br>
+    Loss: L = <span class="v">‖x − x̂‖²</span><br>
+    MNIST example: 784 → 32 → 784<br>
+    Compression ratio: 784/32 = <span class="v">24.5×</span><br>
+    Encoder params: (784+1)×32 = <span class="v">25,120</span><br>
+    Decoder params: (32+1)×784 = <span class="v">25,872</span><br>
+    Total: <span class="v">50,992</span> &nbsp; vs &nbsp; plain copy: 784×784 = 614,656
+  </div>
+  <div class="ibox" style="font-size:12px">💡 A <b>linear</b> undercomplete AE with MSE loss learns the same subspace as PCA. Deep nonlinear encoders learn richer, more compact representations.</div>
+
+  <h3>Sparse AE</h3>
+  <div class="fbox">
+    Loss: L = <span class="v">‖x − x̂‖²</span> + <span class="o">λ</span> × <span class="v">‖h‖₁</span><br>
+    Or KL penalty: KL( ρ̂ ‖ ρ ), target ρ ≈ <span class="v">0.05</span> (5% neurons active)<br>
+    Effect: most h units = 0 for any given input → each neuron specialises
+  </div>
+  <div class="grid2">
+    <div class="mini-card" style="border-color:var(--re)">
+      <div style="font-family:var(--mo);font-size:9px;color:var(--re);margin-bottom:6px">✗ DENSE CODE (bad)</div>
+      <div style="display:flex;gap:4px;flex-wrap:wrap">
+        <div class="nd nl" style="font-size:7px">0.8</div><div class="nd nl" style="font-size:7px">0.7</div><div class="nd nl" style="font-size:7px">0.9</div><div class="nd nl" style="font-size:7px">0.6</div><div class="nd nl" style="font-size:7px">0.8</div>
+      </div>
+      <p style="font-size:11px;color:var(--mu);margin:6px 0 0">all neurons active — memorisation risk</p>
+    </div>
+    <div class="mini-card" style="border-color:var(--gr)">
+      <div style="font-family:var(--mo);font-size:9px;color:var(--gr);margin-bottom:6px">✓ SPARSE CODE (good)</div>
+      <div style="display:flex;gap:4px;flex-wrap:wrap">
+        <div class="nd nl" style="font-size:7px;opacity:.2">0.0</div><div class="nd nl" style="font-size:7px">0.9</div><div class="nd nl" style="font-size:7px;opacity:.2">0.0</div><div class="nd nl" style="font-size:7px;opacity:.2">0.0</div><div class="nd nl" style="font-size:7px">0.7</div>
+      </div>
+      <p style="font-size:11px;color:var(--mu);margin:6px 0 0">only 2/5 active → specialised features</p>
+    </div>
+  </div>
+
+  <h3>Contractive AE</h3>
+  <div class="fbox">
+    Loss: L = <span class="v">‖x − x̂‖²</span> + <span class="o">λ</span> × <span class="v">‖∂h/∂x‖²_F</span><br>
+    Jacobian norm = how sensitive is code to input change?<br>
+    Large Jacobian → oversensitive → memorising<br>
+    Small Jacobian → robust → generalising
+  </div>
+
+  <h3>Denoising AE (DAE)</h3>
+  <div class="fbox">
+    Input: corrupted <span class="v">x̃</span> (not clean x)<br>
+    Loss: L = E[ ‖ <span class="v">x</span> − g(f(<span class="v">x̃</span>)) ‖² ] ← compare to CLEAN x<br>
+    Noise types: Gaussian (add ε~N(0,σ²)) | Masking (set to 0) | Salt &amp; Pepper (set to 0 or 1)<br>
+    DAE is theoretical foundation of modern <span class="v">diffusion models</span>
+  </div>
+
+  <h3>Variational AE (VAE)</h3>
+  <div class="fbox">
+    Encoder outputs: <span class="v">μ</span> and <span class="v">σ²</span> (mean and variance)<br>
+    Code: sample z = μ + σ·ε, &nbsp; ε ~ N(0,I)<br>
+    Loss: L = <span class="v">‖x − x̂‖²</span> + <span class="o">β</span> × <span class="v">KL( N(μ,σ²) ‖ N(0,1) )</span><br>
+    Generate new data: sample z~N(0,1) → decode → new x̂
+  </div>
+
+  <h3>Comparison Table</h3>
+  <table>
+    <tr><th>Type</th><th>Loss penalty Ω</th><th>What it forces</th><th>Use case</th></tr>
+    <tr><td style="color:var(--ac)">Undercomplete</td><td>None (bottleneck)</td><td>Compact code</td><td>Compression</td></tr>
+    <tr><td style="color:var(--ac2)">Sparse</td><td>λ‖h‖₁</td><td>Few active neurons</td><td>Feature learning</td></tr>
+    <tr><td style="color:var(--or)">Contractive</td><td>λ‖∂h/∂x‖²_F</td><td>Robust to perturbation</td><td>Stable representations</td></tr>
+    <tr><td style="color:var(--ye)">Denoising</td><td>Corrupted input</td><td>Reconstruct clean</td><td>Noise removal</td></tr>
+    <tr><td style="color:var(--te)">VAE</td><td>β·KL div</td><td>Smooth latent space</td><td>Generation</td></tr>
+  </table>
+  <div class="brow"><button class="btn bg2" onclick="goTab(6)">Next: Representation Power →</button></div>
+</div>
+
+<!-- ══════ PAGE 6 — REPRESENTATION ══════ -->
+<div class="page" id="page6">
+  <h2>Representation Power of Autoencoders</h2>
+  <div class="ibox"><b>Representation power</b> = how rich and useful is the learned code h? A good representation makes downstream tasks (classification, clustering, generation) easy.</div>
+
+  <h3>Data Manifold Hypothesis</h3>
+  <div class="card">
+    <p style="font-size:13px">Real-world data lives on a <b>low-dimensional manifold</b> inside a high-dimensional space:</p>
+    <div class="grid2">
+      <div class="fbox" style="font-size:11px">MNIST: 784 pixels → ~<span class="v">30</span> meaningful dims<br>(digit identity, thickness, slant, size…)</div>
+      <div class="fbox" style="font-size:11px">Face images: 1M pixels → ~<span class="v">50</span> factors<br>(pose, age, expression, lighting…)</div>
+    </div>
+    <p class="note">The AE learns the coordinates on this manifold. The code h are those coordinates.</p>
+  </div>
+
+  <h3>Linear vs Nonlinear Encoder</h3>
+  <div class="grid2">
+    <div class="mini-card">
+      <div style="font-family:var(--mo);font-size:9px;color:var(--mu);margin-bottom:4px">LINEAR</div>
+      <div class="fbox" style="font-size:11px">h = Wx + b<br>≡ PCA subspace<br>Only linear structure</div>
+    </div>
+    <div class="mini-card" style="border-color:var(--gr)">
+      <div style="font-family:var(--mo);font-size:9px;color:var(--gr);margin-bottom:4px">DEEP NONLINEAR</div>
+      <div class="fbox" style="font-size:11px">h = σ(W₃σ(W₂σ(W₁x)))<br>Captures curves, clusters<br>Far richer representations</div>
+    </div>
+  </div>
+
+  <h3>Disentangled Representations</h3>
+  <div class="ibox" style="border-left-color:var(--te)">
+    <b>Ideal property:</b> each dimension of h controls exactly one interpretable factor. h₁ = rotation only. h₂ = scale only. h₃ = brightness only. Changing h₁ does not affect h₂ or h₃. β-VAE and InfoGAN are specifically designed for this.
+  </div>
+
+  <h3>Representation Quality — Summary</h3>
+  <table>
+    <tr><th>Property</th><th>Meaning</th><th>Achieved by</th></tr>
+    <tr><td style="color:var(--ac)">Compactness</td><td>dim(h) ≪ dim(x)</td><td>Undercomplete AE</td></tr>
+    <tr><td style="color:var(--ac2)">Sparsity</td><td>Few active neurons per input</td><td>Sparse AE (L1 penalty)</td></tr>
+    <tr><td style="color:var(--or)">Robustness</td><td>Code stable under perturbation</td><td>Contractive AE / DAE</td></tr>
+    <tr><td style="color:var(--te)">Smoothness</td><td>Nearby codes → similar outputs</td><td>VAE (KL term)</td></tr>
+    <tr><td style="color:var(--gr)">Disentanglement</td><td>Each dim = one factor</td><td>β-VAE, InfoGAN</td></tr>
+  </table>
+
+  <h3>The Single Core Question</h3>
+  <div class="ibox" style="border-left-color:var(--ye);font-size:13px">
+    Every AE variant answers one question differently: <b>"What should we force the code h to look like?"</b><br>
+    Small → undercomplete &nbsp;|&nbsp; Sparse → sparse AE &nbsp;|&nbsp; Stable → contractive &nbsp;|&nbsp; Recovers noise → DAE &nbsp;|&nbsp; Distribution → VAE
+  </div>
+  <div class="brow"><button class="btn bg2" onclick="goTab(7)">Next: Exercises →</button><button class="btn bo" onclick="goBlog()">Read the story behind these variants</button></div>
+</div>
+
+<!-- ══════ PAGE 7 — EXERCISES ══════ -->
+<div class="page" id="page7">
+  <h2>Fill-in-the-Blank Exercises</h2>
+  <p class="note">Complete all sections. Press Check after each block. Press Reveal if stuck.</p>
+
+  <!-- Q1 CNN formulas -->
+  <div class="card" id="q1">
+    <h3><span class="badge ba">Q1</span> &nbsp;CNN Output Size &amp; Parameters</h3>
+    <div class="fbox">
+      1. Output size formula: floor( ( N − F + 2P ) / S ) + 1<br>
+      &nbsp;&nbsp;&nbsp;Input=32, F=5, S=1, P=0 → output = <input class="f" id="q1a" data-ans="28" placeholder="??"><br>
+      2. CONV params: (F×F×C_in+1)×K<br>
+      &nbsp;&nbsp;&nbsp;F=5, C_in=1, K=6 → params = <input class="f" id="q1b" data-ans="156" placeholder="??"><br>
+      3. Pooling params = <input class="f" id="q1c" data-ans="0" placeholder="??"> always<br>
+      4. FC params: (N_in+1)×N_out<br>
+      &nbsp;&nbsp;&nbsp;N_in=120, N_out=84 → params = <input class="f" id="q1d" data-ans="10164" placeholder="??">
+    </div>
+    <div class="fb" id="fb-q1"></div>
+    <div class="brow"><button class="btn bp" onclick="chk('q1',['q1a','q1b','q1c','q1d'])">Check</button><button class="btn bo" onclick="rev('q1',['q1a','q1b','q1c','q1d'])">Reveal</button></div>
+  </div>
+
+  <!-- Q2 LeNet -->
+  <div class="card" id="q2">
+    <h3><span class="badge ba">Q2</span> &nbsp;LeNet-5 Calculations</h3>
+    <div class="fbox">
+      CONV5-16: filter=5×5, C_in=6, K=16<br>
+      1. Weights per filter = 5×5×6 = <input class="f" id="q2a" data-ans="150" placeholder="??"><br>
+      2. Total params = (150+1)×16 = <input class="f" id="q2b" data-ans="2416" placeholder="??"><br>
+      3. Input 14×14, F=5, S=1, P=0 → output = <input class="f" id="q2c" data-ans="10" placeholder="??"><br>
+      4. CONV5-120 total params = (400+1)×120 = <input class="f" id="q2d" data-ans="48120" placeholder="??"><br>
+      5. LeNet total params = <input class="f" id="q2e" data-ans="61706" placeholder="??">
+    </div>
+    <div class="fb" id="fb-q2"></div>
+    <div class="brow"><button class="btn bp" onclick="chk('q2',['q2a','q2b','q2c','q2d','q2e'])">Check</button><button class="btn bo" onclick="rev('q2',['q2a','q2b','q2c','q2d','q2e'])">Reveal</button></div>
+  </div>
+
+  <!-- Q3 AlexNet -->
+  <div class="card" id="q3">
+    <h3><span class="badge ba">Q3</span> &nbsp;AlexNet Calculations</h3>
+    <div class="fbox">
+      1. CONV1: (227-11)/4+1 = <input class="f" id="q3a" data-ans="55"> × <input class="f" id="q3b" data-ans="55"> × 96<br>
+      2. CONV1 params = (121×3+1)×96 = <input class="f" id="q3c" data-ans="34944"><br>
+      3. CONV2 output (pad2): (27-5+4)/1+1 = <input class="f" id="q3d" data-ans="27"> × 27 × 256<br>
+      4. CONV2 params = (25×96+1)×256 = <input class="f" id="q3e" data-ans="614656"><br>
+      5. After Pool3: 6×6×256 → flatten = <input class="f" id="q3f" data-ans="9216"> neurons<br>
+      6. FC-1 params = (9216+1)×4096 = <input class="f" id="q3g" data-ans="37752832"><br>
+      7. Total AlexNet params ≈ <input class="f" id="q3h" data-ans="62378344">
+    </div>
+    <div class="fb" id="fb-q3"></div>
+    <div class="brow"><button class="btn bp" onclick="chk('q3',['q3a','q3b','q3c','q3d','q3e','q3f','q3g','q3h'])">Check</button><button class="btn bo" onclick="rev('q3',['q3a','q3b','q3c','q3d','q3e','q3f','q3g','q3h'])">Reveal</button></div>
+  </div>
+
+  <!-- Q4 ZFNet -->
+  <div class="card" id="q4">
+    <h3><span class="badge ba">Q4</span> &nbsp;ZFNet vs AlexNet</h3>
+    <div class="fbox">
+      1. ZFNet Conv1 filter size = <input class="f" id="q4a" data-ans="7"> × <input class="f" id="q4b" data-ans="7">, stride = <input class="f" id="q4c" data-ans="2"><br>
+      2. ZFNet Conv1 params = (49×3+1)×96 = <input class="f" id="q4d" data-ans="14208"><br>
+      3. AlexNet Conv1 params = <input class="f" id="q4e" data-ans="34944"> — ZFNet has <input class="f" id="q4f" data-ans="fewer"> params in Conv1<br>
+      4. ZFNet Conv1 output: (224-7+2)/2+1 = <input class="f" id="q4g" data-ans="110"> × 110 × 96<br>
+      5. Layers 3–8 between AlexNet and ZFNet are <input class="f wd" id="q4h" data-ans="identical">
+    </div>
+    <div class="fb" id="fb-q4"></div>
+    <div class="brow"><button class="btn bp" onclick="chk('q4',['q4a','q4b','q4c','q4d','q4e','q4f','q4g','q4h'])">Check</button><button class="btn bo" onclick="rev('q4',['q4a','q4b','q4c','q4d','q4e','q4f','q4g','q4h'])">Reveal</button></div>
+  </div>
+
+  <!-- Q5 AE basics -->
+  <div class="card" id="q5">
+    <h3><span class="badge bb">Q5</span> &nbsp;Autoencoder Basics</h3>
+    <div class="fbox">
+      1. Encoder function: h = <input class="f" id="q5a" data-ans="f(x)"><br>
+      2. Decoder function: x̂ = <input class="f" id="q5b" data-ans="g(h)"><br>
+      3. Reconstruction loss (continuous) = <input class="f wd" id="q5c" data-ans="‖x − x̂‖²"><br>
+      4. The bottleneck layer is also called the <input class="f wd" id="q5d" data-ans="latent code"><br>
+      5. AE is two <input class="f wd" id="q5e" data-ans="mirrored MLPs"> joined at the bottleneck<br>
+      6. If dim(h) &gt; dim(x), the AE is called <input class="f wd" id="q5f" data-ans="overcomplete">
+    </div>
+    <div class="fb" id="fb-q5"></div>
+    <div class="brow"><button class="btn bp" onclick="chk('q5',['q5a','q5b','q5c','q5d','q5e','q5f'])">Check</button><button class="btn bo" onclick="rev('q5',['q5a','q5b','q5c','q5d','q5e','q5f'])">Reveal</button></div>
+  </div>
+
+  <!-- Q6 AE types -->
+  <div class="card" id="q6">
+    <h3><span class="badge bb">Q6</span> &nbsp;AE Types — Match Loss Penalty</h3>
+    <div class="fbox">
+      1. Sparse AE penalty: <input class="f" id="q6a" data-ans="λ‖h‖₁"><br>
+      2. Contractive AE penalty: <input class="f wd" id="q6b" data-ans="λ‖∂h/∂x‖²_F"><br>
+      3. VAE adds: β × <input class="f wd" id="q6c" data-ans="KL divergence"><br>
+      4. Denoising AE changes the <input class="f" id="q6d" data-ans="input"> (not the loss formula)<br>
+      5. Target activation ρ in sparse AE ≈ <input class="f" id="q6e" data-ans="0.05"> (5%)<br>
+      6. DAE compares reconstruction to <input class="f wd" id="q6f" data-ans="clean x"> (not corrupted)
+    </div>
+    <div class="fb" id="fb-q6"></div>
+    <div class="brow"><button class="btn bp" onclick="chk('q6',['q6a','q6b','q6c','q6d','q6e','q6f'])">Check</button><button class="btn bo" onclick="rev('q6',['q6a','q6b','q6c','q6d','q6e','q6f'])">Reveal</button></div>
+  </div>
+
+  <!-- Q7 Representation -->
+  <div class="card" id="q7">
+    <h3><span class="badge be">Q7</span> &nbsp;Representation Power</h3>
+    <div class="fbox">
+      1. Linear undercomplete AE ≡ <input class="f" id="q7a" data-ans="PCA"><br>
+      2. Real data lies on a low-dimensional <input class="f" id="q7b" data-ans="manifold"><br>
+      3. When each latent dim controls one factor → <input class="f wd" id="q7c" data-ans="disentangled representation"><br>
+      4. VAE encoder outputs <input class="f" id="q7d" data-ans="μ"> and <input class="f" id="q7e" data-ans="σ²"><br>
+      5. Robustness to perturbation is achieved by <input class="f wd" id="q7f" data-ans="contractive AE"><br>
+      6. DAE is the theoretical basis of <input class="f wd" id="q7g" data-ans="diffusion models">
+    </div>
+    <div class="fb" id="fb-q7"></div>
+    <div class="brow">
+      <button class="btn bp" onclick="chk('q7',['q7a','q7b','q7c','q7d','q7e','q7f','q7g'])">Check</button>
+      <button class="btn bo" onclick="rev('q7',['q7a','q7b','q7c','q7d','q7e','q7f','q7g'])">Reveal</button>
+      <button class="btn bg2" onclick="goTab(8)">View Score →</button>
+    </div>
+  </div>
+</div>
+
+<!-- ══════ PAGE 8 — SCORE ══════ -->
+<div class="page" id="page8">
+  <h2>Your Score</h2>
+  <div class="score-panel">
+    <div><div class="snum" id="sc-num">—</div><div class="slbl">correct</div></div>
+    <div><div class="snum" id="sc-pct" style="color:var(--gr)">—</div><div class="slbl">percentage</div></div>
+    <div><div class="snum" id="sc-tot" style="font-size:18px;color:var(--mu)">—</div><div class="slbl">total blanks</div></div>
+  </div>
+  <div id="sc-msg" style="font-size:13px;color:var(--mu);margin:6px 0;"></div>
+  <div class="brow">
+    <button class="btn bp" onclick="calcScore()">Calculate Score</button>
+    <button class="btn bo" onclick="revealAll()">Reveal All Answers</button>
+    <button class="btn bo" onclick="resetAll()">↺ Reset</button>
+  </div>
+  <hr class="divider">
+
+  <h3>Complete Quick Reference</h3>
+  <table>
+    <tr><th colspan="4" style="text-align:center;color:var(--ac)">CNN ARCHITECTURES</th></tr>
+    <tr><th>Model</th><th>Input</th><th>Key layers</th><th>Total params</th></tr>
+    <tr><td style="color:var(--gr)">LeNet-5</td><td>32×32×1</td><td>Conv5-6, Pool, Conv5-16, Pool, Conv5-120, FC84, FC10</td><td>61,706</td></tr>
+    <tr><td style="color:var(--ac)">AlexNet</td><td>227×227×3</td><td>5 Conv + 3 FC, 11×11 s4 first</td><td>62,378,344</td></tr>
+    <tr><td style="color:var(--ye)">ZFNet</td><td>224×224×3</td><td>AlexNet + 7×7 s2 Conv1</td><td>62,357,608</td></tr>
+  </table>
+  <table style="margin-top:10px">
+    <tr><th colspan="4" style="text-align:center;color:var(--ac2)">AUTOENCODER TYPES</th></tr>
+    <tr><th>Type</th><th>Loss penalty</th><th>Forces</th><th>Use</th></tr>
+    <tr><td style="color:var(--ac)">Undercomplete</td><td>None (architecture)</td><td>dim(h)&lt;dim(x)</td><td>Compression</td></tr>
+    <tr><td style="color:var(--ac2)">Sparse</td><td>λ‖h‖₁</td><td>h mostly zero</td><td>Feature learning</td></tr>
+    <tr><td style="color:var(--or)">Contractive</td><td>λ‖∂h/∂x‖²_F</td><td>Stable code</td><td>Robust repr.</td></tr>
+    <tr><td style="color:var(--ye)">Denoising</td><td>Corrupt input x̃</td><td>Reconstruct clean</td><td>Noise removal</td></tr>
+    <tr><td style="color:var(--te)">VAE</td><td>β·KL div</td><td>h~N(μ,σ²)</td><td>Generation</td></tr>
+  </table>
+</div>
+
+<!-- ══════ PAGE 9 — THE STORY (BLOG) ══════ -->
+<div class="page" id="page9">
+<article class="bl">
+
+  <div class="bl-hero">
+    <h1>Same network, different question</h1>
+    <p class="dek">How small changes to a loss function turned one humble copying machine into a family of tools for compression, restoration, discovery and generation, and the researchers whose frustrations got us there.</p>
+    <div class="bl-meta">
+      <span>About 20 minutes to read</span>
+      <span>Companion to tabs ⑤ to ⑦</span>
+      <span>Every section ends with something you can say in class</span>
+    </div>
+  </div>
+
+  <section class="lb" aria-labelledby="lb-lead">
+    <p class="lb-lead" id="lb-lead">Pick a variant. The network stays the same; only the training signal changes.</p>
+    <div class="lb-row" id="lb-row"></div>
+    <div class="lb-panel" id="lb-panel" aria-live="polite"></div>
+  </section>
+
+  <nav class="toc" aria-label="In this post">
+    <p class="toc-t">In this post</p>
+    <ol>
+      <li><button onclick="blSec('bl-s1')">Backpropagation is blind</button></li>
+      <li><button onclick="blSec('bl-s2')">A history in nine moves</button></li>
+      <li><button onclick="blSec('bl-s3')">The knob called β</button></li>
+      <li><button onclick="blSec('bl-s4')">The idea that kept coming back: denoising</button></li>
+      <li><button onclick="blSec('bl-s5')">Two stories that make students lean in</button></li>
+      <li><button onclick="blSec('bl-s6')">Where each variant ended up</button></li>
+      <li><button onclick="blSec('bl-s7')">Try it: one class, four losses</button></li>
+      <li><button onclick="blSec('bl-s8')">Teaching this in thirty minutes</button></li>
+      <li><button onclick="blSec('bl-s9')">Reading list</button></li>
+    </ol>
+  </nav>
+
+  <!-- ───────── 1 ───────── -->
+  <h2 id="bl-s1">Backpropagation is blind</h2>
+  <p class="lede">Open the autoencoder tabs of this workbook and you meet five networks that look almost identical: an encoder, a narrow middle, a decoder. It is fair to ask why they carry five different names, and why they end up doing five different jobs.</p>
+  <p>The answer is almost embarrassingly simple. Backpropagation has no idea what a network is for. It receives one number, the loss, and nudges every weight in whichever direction makes that number smaller. Nothing else. Change what the number measures and the very same weights get pushed somewhere else.</p>
+
+  <blockquote class="pull">The architecture provides the capacity. The loss provides the intention. Backpropagation turns intention into weights.</blockquote>
+
+  <p>That is the whole trick behind this family. A plain autoencoder's loss says "reproduce the input". Each variant adds one sentence to that instruction, or changes what the network is shown, and a different skill falls out.</p>
+
+  <div class="tscroll"><table>
+    <tr><th>What we change</th><th>What the gradient now punishes</th><th>What we get</th></tr>
+    <tr><td>Add noise to the input, keep the target clean</td><td>Leaning on the exact input values</td><td style="color:var(--c-dn)">Denoising, robust features</td></tr>
+    <tr><td>Add λ‖∂h/∂x‖² to the loss</td><td>A code that moves when the input barely moves</td><td style="color:var(--c-co)">Contractive: features that respect the data manifold</td></tr>
+    <tr><td>Add an L1 penalty on h</td><td>Many active units at once</td><td style="color:var(--c-sp)">Sparse, parts-like features</td></tr>
+    <tr><td>Add a KL term toward N(0, I) and sample z</td><td>Clouds that drift from the prior, or shrink to points</td><td style="color:var(--c-va)">VAE: a smooth space you can sample from</td></tr>
+  </table></div>
+
+  <h3>A tug of war, not a switch</h3>
+  <p>It helps to picture two gradients pulling on the same weights. The reconstruction term says "copy". The extra term pulls somewhere else: be robust, be sparse, stay close to the prior. Training settles on a compromise, and the weight on the extra term (λ or β) decides who wins. Section 3 lets you drag that weight and watch what happens to the latent space.</p>
+
+  <h3>One thing, many names: what is "the code"?</h3>
+  <p>Textbooks call the middle vector the <b>code</b>, the <b>latent vector</b>, the <b>embedding</b> or the <b>representation</b>, and write it h or z. They all mean the same thing, and each name comes from a different tradition. "Code" is from information theory: the encoder writes a compressed message and the decoder reads it. "Latent" is from statistics: a hidden variable we assume generated the data. "Representation" is from machine learning.</p>
+  <p>In a plain autoencoder the encoder outputs one such vector per input. In a VAE it outputs two, μ and σ, which describe a small Gaussian cloud of possible vectors, and we sample one of them. That is the only structural change; the rest of the difference lives in the loss.</p>
+
+  <div class="callout" style="--c:var(--ye)">
+    <h4>The one rule: stay differentiable</h4>
+    <p>Whatever we add to the loss or the network has to be differentiable, or backpropagation cannot use it. Sampling z at random is not differentiable, so the VAE rewrites it as <code>z = μ + σ ⊙ ε</code> with ε ~ N(0, I). The randomness moves into ε, and gradients can flow through μ and σ. This is the reparameterization trick, and it is the reason VAEs are trainable at all.</p>
+  </div>
+
+  <h3>The five variants side by side</h3>
+  <p>Here is the whole family in one table. Read across a row and notice how little changes: the encoder and decoder are almost always the same shape. What differs is one extra term in the loss, or one change to what the network is fed.</p>
+
+  <div class="tscroll"><table style="min-width:900px">
+    <tr><th>Autoencoder type</th><th>Encoder</th><th>Decoder</th><th>Main additional term</th><th>Typical application</th></tr>
+    <tr><td style="color:var(--c-ae)"><b>Basic autoencoder</b></td><td>h = f(Wx + b)</td><td>x̂ = g(W′h + b′)</td><td>None: reconstruction loss ‖x − x̂‖² only</td><td>Compression, dimensionality reduction, anomaly detection</td></tr>
+    <tr><td style="color:var(--c-sp)"><b>Sparse AE</b></td><td>h = f(Wx + b)</td><td>Same</td><td>+ λ‖h‖₁, or a KL penalty toward a target activation ρ</td><td>Feature discovery, interpretability of language models</td></tr>
+    <tr><td style="color:var(--c-dn)"><b>Denoising AE</b></td><td>h = f(Wx̃ + b), where x̃ = x + ε</td><td>Same, but the target is the clean x</td><td>Input is corrupted first (noise or masking)</td><td>Image and audio restoration, pretraining, the road to diffusion</td></tr>
+    <tr><td style="color:var(--c-co)"><b>Contractive AE</b></td><td>h = f(Wx + b)</td><td>Same</td><td>+ λ‖∂h/∂x‖²<sub>F</sub></td><td>Robust features, manifold learning, anomaly detection</td></tr>
+    <tr><td style="color:var(--c-va)"><b>Variational AE (VAE)</b></td><td>Outputs μ and σ; z = μ + σ ⊙ ε</td><td>x̂ = g(z)</td><td>+ β·KL(N(μ, σ²) ‖ N(0, I))</td><td>Generation, interpolation, molecule search, synthetic data</td></tr>
+  </table></div>
+
+  <h3>What it means to add a term to the loss</h3>
+  <p>An extra term is not a decoration. Backpropagation differentiates the <i>whole</i> loss, so every added term contributes its own gradient, and each weight is moved by the sum. The network's final behaviour is the compromise between the reconstruction gradient (which says "copy faithfully") and the new gradient (which says "but do it this way"). Here is what each term does, one at a time.</p>
+
+  <div class="callout" style="--c:var(--c-ae)">
+    <h4>Basic autoencoder: no extra term</h4>
+    <dl class="pml"><dt>Backprop does</dt><dd>Every weight receives a gradient that says only "reduce the reconstruction error". Nothing distinguishes a useful code from a plain copy.</dd>
+    <dt>Network responds</dt><dd>With a narrow h it has to compress, and the encoder finds the directions carrying the most information (with linear layers, the PCA subspace). With h as wide as x it can drift toward the identity map and learn nothing useful.</dd>
+    <dt>Watch out</dt><dd>The bottleneck size is the only thing regularising the model.</dd></dl>
+  </div>
+
+  <div class="callout" style="--c:var(--c-sp)">
+    <h4>Sparse: add λ‖h‖₁</h4>
+    <dl class="pml"><dt>Backprop does</dt><dd>The derivative of λ|h<sub>j</sub>| is λ·sign(h<sub>j</sub>): a constant-size push toward zero on every active unit, however large or small it is. That push travels back through h into the encoder's weights and biases.</dd>
+    <dt>Network responds</dt><dd>Biases drift negative and weights shrink for units that do not earn their keep. A unit stays active only when the reconstruction error it removes is worth more than its λ cost. For any given input most units sit at zero, and each surviving unit specialises in one recurring pattern, such as an oriented edge.</dd>
+    <dt>Watch out</dt><dd>If λ is too large everything switches off; too small and nothing changes. The KL version penalises the gap between a target average activation ρ and each unit's actual average.</dd></dl>
+  </div>
+
+  <h3>In a deep autoencoder, which layer gets the sparsity penalty?</h3>
+  <p>Everything above wrote the penalty as λ‖h‖₁ for a single hidden layer. Real autoencoders are deeper, so take a concrete one: <b>784 → 256 → 128 → 64 → 128 → 256 → 784</b>. The penalty is applied to the <em>activations</em> of a chosen layer, so we have to choose which one.</p>
+
+  <div class="fig">
+    <p class="fig-t">Where the penalty sits</p>
+    <div class="layers" role="img" aria-label="Layer sizes 784, 256, 128, 64, 128, 256, 784 with the 64-unit bottleneck highlighted as the penalised layer">
+      <div class="ly"><i style="height:96px"></i><b>784</b><span>input x</span></div>
+      <div class="ly"><i style="height:52px"></i><b>256</b><span>encoder</span></div>
+      <div class="ly"><i style="height:38px"></i><b>128</b><span>encoder</span></div>
+      <div class="ly hot"><i style="height:28px"></i><b>64</b><span>code h, penalised</span></div>
+      <div class="ly"><i style="height:38px"></i><b>128</b><span>decoder</span></div>
+      <div class="ly"><i style="height:52px"></i><b>256</b><span>decoder</span></div>
+      <div class="ly"><i style="height:96px"></i><b>784</b><span>output x̂</span></div>
+    </div>
+    <p class="figcap">Bar heights are only roughly proportional to layer width. The highlighted layer is the one whose activations are pushed toward zero.</p>
+  </div>
+
+  <p>Most commonly it goes on the <b>64-dimensional bottleneck</b>, because that is the final encoded representation, the thing we want to be sparse and readable. The loss is then</p>
+  <div class="fbox" style="max-width:34em">L = ‖x − x̂‖² + <span class="o">λ</span>‖<span class="v">h₆₄</span>‖₁</div>
+  <p>Only the encoder side is involved. The penalty's gradient flows backward from h₆₄ through the 128 and 256 layers, so those layers' weights are shaped by it too, but their own activations are left alone. The decoder is never penalised: its job is simply to rebuild x from whichever few units are active.</p>
+
+  <h3>Other choices, and when to make them</h3>
+  <div class="tscroll"><table>
+    <tr><th>Choice</th><th>Loss</th><th>Effect</th></tr>
+    <tr><td><b>Bottleneck only</b> (the usual default)</td><td>recon + λ‖h₆₄‖₁</td><td>Sparse, readable final code; earlier layers stay free to be dense.</td></tr>
+    <tr><td><b>Every encoder layer</b></td><td>recon + λ(‖h₂₅₆‖₁ + ‖h₁₂₈‖₁ + ‖h₆₄‖₁)</td><td>Sparsity throughout the encoder. Stronger constraint, with a greater risk that units switch off, so λ usually needs to be smaller.</td></tr>
+    <tr><td><b>A wide layer</b> (overcomplete sparse AE)</td><td>recon + λ‖h‖₁ on the layer being interpreted</td><td>Used when h is wider than x, as in language-model interpretability. Sparsity replaces the bottleneck as the thing preventing a plain copy.</td></tr>
+  </table></div>
+
+  <p>The rule of thumb that ties these together: <b>put the penalty on the layer whose activations you want to read as features</b>. Note also that this is a penalty on <em>activations</em>. Shrinking the weights themselves is a different technique (weight decay) and does not make the code sparse.</p>
+
+<pre class="code" style="margin:18px 0"># encoder for 784 -> 256 -> 128 -> 64
+h1 = F.relu(enc1(x))
+h2 = F.relu(enc2(h1))
+h  = F.relu(enc3(h2))               # 64-d bottleneck, the code
+x_hat = decoder(h)
+
+rec  = F.mse_loss(x_hat, x, reduction="none").sum(1).mean()
+loss = rec + lam * h.abs().sum(1).mean()                        # usual choice: bottleneck only
+
+# variant: penalise every encoder layer
+loss = rec + lam * sum(a.abs().sum(1).mean() for a in (h1, h2, h))</pre>
+
+  <div class="callout" style="--c:var(--c-dn)">
+    <h4>Denoising: corrupt the input, no new term</h4>
+    <dl class="pml"><dt>Backprop does</dt><dd>The gradient is computed for the pair "noisy in, clean out". Because ε is drawn afresh on every pass, the same clean example arrives in a different disguise each epoch.</dd>
+    <dt>Network responds</dt><dd>Weights that latch onto exact input values are punished, because those values are unreliable. Weights that exploit correlations between neighbouring inputs survive, so the network learns what the data is supposed to look like. For small noise, the correction it learns points toward regions where the data is dense.</dd>
+    <dt>Watch out</dt><dd>The noise level is the dial: too low and it can still copy; too high and the output turns blurry.</dd></dl>
+  </div>
+
+  <div class="callout" style="--c:var(--c-co)">
+    <h4>Contractive: add λ‖∂h/∂x‖²<sub>F</sub></h4>
+    <dl class="pml"><dt>Backprop does</dt><dd>The penalty is the sum of squared entries of the encoder's Jacobian. For a single sigmoid layer it works out to λ Σ<sub>i</sub> (h<sub>i</sub>(1 − h<sub>i</sub>))² Σ<sub>j</sub> W<sub>ij</sub>², so it punishes large weights and units sitting on the steep part of the sigmoid at the same time. Nothing is sampled; it is fully deterministic.</dd>
+    <dt>Network responds</dt><dd>To lower the penalty the network shrinks weights or saturates units toward 0 or 1. The reconstruction term pushes back wherever the data really does vary. The compromise is a code that is sensitive along the directions in which the data varies and flat in every other direction, which is a description of the local shape of the data manifold.</dd>
+    <dt>Watch out</dt><dd>The Jacobian is expensive for deep encoders; the simple closed form only holds for simple layers.</dd></dl>
+  </div>
+
+  <div class="callout" style="--c:var(--c-va)">
+    <h4>VAE: sample z and add β·KL</h4>
+    <dl class="pml"><dt>Backprop does</dt><dd>Two competing gradients land on the encoder's outputs. The KL term, ½ Σ(μ² + σ² − log σ² − 1), pulls μ toward 0 and σ toward 1. The reconstruction term wants σ small, because noise in z hurts decoding, and wants μ different for different inputs. The reparameterization trick lets both gradients flow through the sampled z.</dd>
+    <dt>Network responds</dt><dd>Each input becomes a small cloud instead of a point. The decoder now sees random points from inside each cloud, so it learns to decode whole neighbourhoods, and overlapping clouds fill the gaps between inputs. The result is a smooth space you can sample from and walk through. β sets where the compromise lands (section 3).</dd>
+    <dt>Watch out</dt><dd>Too large a β and the clouds collapse onto the prior; the encoder then ignores the input.</dd></dl>
+  </div>
+
+  <div class="callout" style="--c:var(--ye)">
+    <h4>The same recipe every time</h4>
+    <p>Keep the reconstruction gradient. Add a second gradient, or make the input harder. Let backpropagation find the weights that satisfy both. Choosing the second gradient is choosing what you believe a good representation is.</p>
+  </div>
+
+  <!-- ───────── 2 ───────── -->
+  <h2 id="bl-s2">A history in nine moves</h2>
+  <p>Textbooks present the autoencoder variants as a menu. Historically they were answers: each one was somebody's response to a specific failure of what came before. Reading them in order makes the loss functions feel motivated instead of arbitrary, which is what students need in order to believe them.</p>
+
+  <div class="tl">
+
+    <div class="tl-item" style="--c:var(--c-ae)"><div class="tl-year">1986</div><div class="tl-body">
+      <h4>The network invents binary</h4>
+      <p>Rumelhart, Hinton and Williams popularise backpropagation. Among the demonstrations is the classic 8–3–8 "encoder problem": eight one-hot inputs squeezed through three hidden units and rebuilt at the output. Nobody tells the hidden units what to store, yet they settle on something close to a 3-bit binary code.</p>
+      <dl class="pml"><dt>The problem</dt><dd>Labels are expensive, and nobody tells the hidden layer what to represent.</dd>
+      <dt>The move</dt><dd>Make the input its own target and squeeze the middle.</dd>
+      <dt>The lesson</dt><dd>A bottleneck forces a network to invent a code.</dd></dl>
+    </div></div>
+
+    <div class="tl-item" style="--c:var(--c-ae)"><div class="tl-year">1989</div><div class="tl-body">
+      <h4>When it is linear, it is PCA</h4>
+      <p>Baldi and Hornik analysed the linear autoencoder with squared error. It has no bad local minima, and its best solution spans the same subspace as principal component analysis. This is the fact behind the note in tab ⑥.</p>
+      <dl class="pml"><dt>The problem</dt><dd>Is this just old statistics in new clothes?</dd>
+      <dt>The move</dt><dd>Prove what the linear case learns.</dd>
+      <dt>The lesson</dt><dd>Everything interesting about autoencoders comes from nonlinearity and from what we add to the loss. The later variants are all about the second part.</dd></dl>
+    </div></div>
+
+    <div class="tl-item" style="--c:var(--c-sp)"><div class="tl-year">1996</div><div class="tl-body">
+      <h4>Neuroscience asks for sparsity</h4>
+      <p>Olshausen and Field asked what the visual cortex might be computing. They modelled natural-image patches as combinations of a few features, using a reconstruction term plus a sparsity penalty. The features they learned were localised, oriented edge detectors, strikingly like simple cells in area V1. Strictly it is sparse coding rather than an autoencoder, but the objective is the same one sparse autoencoders inherited.</p>
+      <dl class="pml"><dt>The problem</dt><dd>What representation would a visual system learn from natural images?</dd>
+      <dt>The move</dt><dd>Reconstruct, but use as few active features as possible.</dd>
+      <dt>The lesson</dt><dd>A constraint written into the loss can rediscover biology.</dd></dl>
+    </div></div>
+
+    <div class="tl-item" style="--c:var(--c-ae)"><div class="tl-year">2006</div><div class="tl-body">
+      <h4>Deep autoencoders arrive, with a trick</h4>
+      <p>Hinton and Salakhutdinov showed in <i>Science</i> that a deep autoencoder (784-1000-500-250-30 on MNIST) could produce 30-number codes that reconstruct better than PCA. The obstacle had been that deep networks trained from random weights behaved badly.</p>
+      <dl class="pml"><dt>The problem</dt><dd>Deep networks were hard to train from scratch.</dd>
+      <dt>The move</dt><dd>Pretrain one layer at a time with restricted Boltzmann machines, then fine-tune the whole stack with backpropagation.</dd>
+      <dt>The lesson</dt><dd>The paper is widely credited with restarting interest in deep learning. Better initialisation and activations later made the pretraining step unnecessary.</dd></dl>
+    </div></div>
+
+    <div class="tl-item" style="--c:var(--c-dn)"><div class="tl-year">2008</div><div class="tl-body">
+      <h4>Humans see through smudges</h4>
+      <p>Vincent, Larochelle, Bengio and Manzagol started from a plain observation: people recognise an object even when part of it is hidden or corrupted, so a good representation should survive that. They corrupted the input and asked the network for the clean version.</p>
+      <dl class="pml"><dt>The problem</dt><dd>A wide autoencoder can simply copy, so what makes a representation good?</dd>
+      <dt>The move</dt><dd>Feed x̃ (noisy or masked), ask for x.</dd>
+      <dt>The lesson</dt><dd>Change the task, not the architecture. Copying no longer solves the problem.</dd></dl>
+    </div></div>
+
+    <div class="tl-item" style="--c:var(--c-co)"><div class="tl-year">2011</div><div class="tl-body">
+      <h4>Make the robustness explicit</h4>
+      <p>Rifai, Vincent, Müller, Glorot and Bengio noticed that the denoising autoencoder gets its robustness indirectly, by sampling noise. They asked whether it could be written as a penalty instead: the squared Frobenius norm of the encoder's Jacobian, ‖∂h/∂x‖².</p>
+      <dl class="pml"><dt>The problem</dt><dd>Robustness through random noise is indirect and noisy.</dd>
+      <dt>The move</dt><dd>Penalise the sensitivity of the code to the input, analytically.</dd>
+      <dt>The lesson</dt><dd>The code becomes blind to directions along which the data never varies, so it ends up describing the local shape of the data manifold.</dd></dl>
+    </div></div>
+
+    <div class="tl-item" style="--c:var(--c-sp)"><div class="tl-year">2012</div><div class="tl-body">
+      <h4>The cat neuron</h4>
+      <p>A Google team led by Quoc Le and Andrew Ng trained an enormous autoencoder-style network on ten million unlabeled YouTube frames. One neuron ended up responding to cat faces. It is such a good story that it gets its own section below.</p>
+      <dl class="pml"><dt>The problem</dt><dd>Can unlabeled data alone produce high-level concepts?</dd>
+      <dt>The move</dt><dd>Scale up, keep the reconstruction and sparsity pressure, and look inside.</dd>
+      <dt>The lesson</dt><dd>Representation learning without labels can discover concepts nobody asked for.</dd></dl>
+    </div></div>
+
+    <div class="tl-item" style="--c:var(--c-va)"><div class="tl-year">2013–14</div><div class="tl-body">
+      <h4>From "a good code" to "generate new data"</h4>
+      <p>Kingma and Welling, and independently Rezende, Mohamed and Wierstra, arrived from a different tradition: probabilistic modelling and variational inference, with roots in Hinton's Helmholtz machine of the mid-1990s. The question was no longer "what is a good code?" but "how do we generate new data?".</p>
+      <dl class="pml"><dt>The problem</dt><dd>Plain autoencoder latent spaces have gaps, so a random z decodes to garbage.</dd>
+      <dt>The move</dt><dd>Encode each input as a distribution, pull all distributions toward N(0, I) with a KL term, and use the reparameterization trick so backpropagation can pass through the sampling.</dd>
+      <dt>The lesson</dt><dd>Representation learning and probabilistic modelling turned out to be the same object seen from two sides.</dd></dl>
+    </div></div>
+
+    <div class="tl-item" style="--c:var(--c-va)"><div class="tl-year">2017</div><div class="tl-body">
+      <h4>Turning the knob, and changing the alphabet</h4>
+      <p>Higgins and colleagues weighted the KL term by β &gt; 1 in the β-VAE and found the latent dimensions tended to line up with separate factors of variation, at the price of blurrier output. In the same year van den Oord, Vinyals and Kavukcuoglu introduced the VQ-VAE, which replaces the continuous Gaussian code with a discrete codebook.</p>
+      <dl class="pml"><dt>The problem</dt><dd>How much structure can we demand of z, and does z have to be continuous?</dd>
+      <dt>The move</dt><dd>Make the KL weight a dial (β-VAE) and make the code discrete (VQ-VAE).</dd>
+      <dt>The lesson</dt><dd>Both ideas resurfaced years later inside image generators, as section 6 shows.</dd></dl>
+    </div></div>
+
+  </div>
+
+  <div class="callout" style="--c:var(--ac)">
+    <h4>Say this in class</h4>
+    <p>Each variant is a researcher's belief about what a good representation is: compact, sparse, robust, smooth, or generative. The loss function is where that belief gets written down, and backpropagation faithfully optimises whatever we wrote.</p>
+  </div>
+
+  <!-- ───────── 3 ───────── -->
+  <h2 id="bl-s3">The knob called β</h2>
+  <p>The VAE loss has two parts: how well can the decoder rebuild x from z, and how close is each input's cloud to the shared N(0, I) prior. The weight β between them looks like a technical detail, but it decides what the latent space looks like, and therefore what you can do with the model.</p>
+
+  <div class="fig">
+    <p class="fig-t">What β does to a latent space</p>
+    <p class="fig-s">A toy 2-D latent space with eight groups of inputs. Each coloured disk is the cloud one group is encoded into. Green dots are random draws from the prior N(0, I) that land inside some cloud; red dots land in a gap and would decode to junk.</p>
+    <div class="bv-grid">
+      <svg id="bv-svg" viewBox="0 0 420 300" role="img" aria-label="Toy latent space showing clouds that are far apart when beta is small and merged when beta is large"></svg>
+      <div class="bv-side">
+        <label for="bv-range">Weight on the KL term (illustrative scale): <b id="bv-beta">0.16</b></label>
+        <input type="range" id="bv-range" min="0" max="100" value="40" aria-describedby="bv-verdict">
+        <div class="bv-ends"><span>small β</span><span>large β</span></div>
+        <div class="meter"><div class="mlabel">Reconstructions stay sharp <span id="m1v"></span></div><div class="mtrack"><i id="m1" style="--c:var(--c-ae)"></i></div></div>
+        <div class="meter"><div class="mlabel">Random z decodes to something sensible <span id="m2v"></span></div><div class="mtrack"><i id="m2" style="--c:var(--gr)"></i></div></div>
+        <div class="meter"><div class="mlabel">Path between two inputs stays on the data <span id="m3v"></span></div><div class="mtrack"><i id="m3" style="--c:var(--c-va)"></i></div></div>
+        <p class="bv-verdict" id="bv-verdict"></p>
+      </div>
+    </div>
+    <p class="figcap">This is a cartoon built from a simple geometric rule, not a real training run. It shows the direction of the trade-off, not measured numbers. The dashed circle is two standard deviations of the prior; the dashed line is a straight path between two of the groups.</p>
+  </div>
+
+  <h3>What is happening in latent space</h3>
+  <p><b>Small β (weak KL).</b> The clouds shrink almost to single points and spread wherever they like. The model behaves like a plain autoencoder: every input gets its own isolated spot with empty space around it. Reconstruction is sharp, but a random z usually lands in a gap.</p>
+  <p><b>Large β (strong KL).</b> Every cloud is dragged toward N(0, I), so they all overlap near the centre. The code now says very little about which input it came from, so the decoder can only output something close to the average image. That is where the blur comes from. Push it to the extreme and the encoder ignores the input altogether, a failure called <b>posterior collapse</b>.</p>
+
+  <div class="tscroll"><table>
+    <tr><th></th><th>Small β</th><th>Large β</th></tr>
+    <tr><td>Reconstruct an input</td><td>Sharp and accurate</td><td>Blurry and generic</td></tr>
+    <tr><td>Decode a random z ~ N(0, I)</td><td>Often garbage: you land in a gap</td><td>Sensible: the whole space is filled</td></tr>
+    <tr><td>Interpolate between two inputs</td><td>Jumps through junk in the middle</td><td>Smooth, gradual morph</td></tr>
+    <tr><td>Best suited to</td><td>Compression, feature extraction</td><td>Generation, exploring the latent space</td></tr>
+  </table></div>
+
+  <p>A picture for the classroom: small β is a library where every book sits on its own faraway shelf. You can find any book you already own, but a random spot on the floor is empty. Large β is every book crammed into one pile. Any spot has something, but everything looks alike.</p>
+
+  <h3>β is a price on information</h3>
+  <p>A more precise way to say the same thing: the KL term measures how far each input's cloud sits from the shared prior, which is roughly how much the code tells the decoder about that particular input. β sets the price of that information. Raise it and the network keeps only what matters most; lower it and it is free to memorise details. In practice many people start with a small β and raise it gradually during training (<b>KL annealing</b>) so the model learns to use its latent code before the penalty can shut it down.</p>
+
+  <!-- ───────── 4 ───────── -->
+  <h2 id="bl-s4">The idea that kept coming back: denoising</h2>
+  <p>Of all the variants, denoising has the longest afterlife. The 2008 trick of corrupting the input and demanding the clean version never went away. It changed clothes several times and eventually became the engine of today's image generators.</p>
+
+  <div class="chain">
+    <div class="nd" style="--c:var(--c-dn)"><b>Denoising AE</b><span>2008: remove small noise, once</span></div><span class="ar">→</span>
+    <div class="nd" style="--c:var(--c-dn)"><b>The score link</b><span>2011, 2014: what a denoiser really learns</span></div><span class="ar">→</span>
+    <div class="nd" style="--c:var(--c-dn)"><b>Masked prediction</b><span>BERT 2018, MAE 2021: hide part, rebuild it</span></div><span class="ar">→</span>
+    <div class="nd" style="--c:var(--c-dn)"><b>Diffusion</b><span>2020: denoise at many noise levels, from pure noise</span></div><span class="ar">→</span>
+    <div class="nd" style="--c:var(--c-dn)"><b>Latent diffusion</b><span>2022: do it inside an autoencoder's latent space</span></div>
+  </div>
+
+  <h3>What does a denoiser actually learn?</h3>
+  <p>Take a cloud of clean data lying along some curve, add noise, and ask a network to undo it. To do that well, the network must learn which direction points back toward the data. Vincent (2011) connected this to a quantity from statistics called the <b>score</b>, the gradient of the log data density, and Alain and Bengio (2014) showed that for small noise the vector "reconstruction minus input" points along it. In plain words: a denoising autoencoder learns a little arrow field that says "the data is that way".</p>
+  <p>Try it below. The ring is the clean data. The slider adds noise. Each press of "denoise one step" moves every point part of the way back toward the ring, which is what a good denoiser's arrows say to do.</p>
+
+  <div class="fig">
+    <p class="fig-t">A denoiser is an arrow field pointing at the data</p>
+    <p class="fig-s">Here the denoiser is idealised: it already knows the ring. A trained network approximates this behaviour from examples alone.</p>
+    <div class="dn-grid">
+      <svg id="dn-svg" viewBox="0 0 420 300" role="img" aria-label="Points on a ring, scattered by noise, with arrows pointing back to the ring"></svg>
+      <div class="dn-side">
+        <label for="dn-range">Noise level σ: <b id="dn-sig">30</b></label>
+        <input type="range" id="dn-range" min="0" max="70" value="30">
+        <div class="dn-chk"><input type="checkbox" id="dn-arrows" checked><label for="dn-arrows" style="margin:0">Show the arrow field</label></div>
+        <div class="brow">
+          <button class="btn bp" id="dn-step">Denoise one step</button>
+          <button class="btn bo" id="dn-reset">Re-noise</button>
+        </div>
+        <div class="dn-read" id="dn-read"></div>
+      </div>
+    </div>
+    <p class="figcap">Diffusion models run this idea many times: start from pure noise, apply a learned denoising step, and repeat until a clean sample emerges. The noise levels differ from step to step, and the network is told which level it is looking at.</p>
+  </div>
+
+  <h3>Hiding instead of blurring</h3>
+  <p>Masked language modelling in BERT hides some words and asks the network to fill them in. Masked autoencoders (He et al., 2021) do the same with 75% of an image's patches. Both are corruption-and-repair, the denoising idea with a different kind of noise. One difference worth telling students: the BERT authors point out that BERT predicts only the masked tokens, whereas a classic denoising autoencoder reconstructs the whole input.</p>
+
+  <h3>"Isn't U-Net a denoising method?"</h3>
+  <p>Students often ask this, because U-Net shows up in so many denoising and diffusion pictures. The clean answer is that they are different kinds of thing that happen to work well together.</p>
+
+  <div class="cmp">
+    <div style="border-top:3px solid var(--ac)"><h4>U-Net is an architecture</h4>
+      <p>Ronneberger, Fischer and Brox (2015) designed it for biomedical image segmentation. It is an encoder-decoder with <b>skip connections</b> that copy feature maps from each encoder level straight to the matching decoder level, so fine spatial detail bypasses the bottleneck and the output stays sharp.</p></div>
+    <div style="border-top:3px solid var(--c-dn)"><h4>Denoising is an objective</h4>
+      <p>A denoising autoencoder is defined by its loss: corrupted input, clean target. You can build one from an MLP, a CNN or a U-Net. The loss says what to learn; the architecture only decides how well it can.</p></div>
+  </div>
+
+  <p>Where they meet: U-Net is a popular body for image denoising because the skips preserve edges and textures that a plain bottleneck would blur, and it is the network that predicts the noise at each step in the original DDPM and in Stable Diffusion. Newer diffusion models such as DiT replace the U-Net with a transformer, which shows the pattern once more: the denoising objective stays constant while the architecture is swappable.</p>
+
+  <div class="callout" style="--c:var(--c-co)">
+    <h4>A caveat worth raising</h4>
+    <p>Skip connections in a plain reconstruction autoencoder would let the input leak straight to the output and defeat the bottleneck. In denoising and diffusion this is fine, because the input is noisy and the target is different, so copying does not solve the task. Same wiring, different loss, different consequence.</p>
+  </div>
+
+  <!-- ───────── 5 ───────── -->
+  <h2 id="bl-s5">Two stories that make students lean in</h2>
+
+  <h3>2012: the network that watched YouTube</h3>
+  <p>Le, Ranzato, Monga, Devin, Chen, Corrado, Dean and Ng trained a network with roughly a billion connections on ten million frames taken from YouTube videos, using a cluster of about a thousand machines for three days. No frame carried a label. Afterwards the team went through the neurons looking for what each responded to most, and found one that fired strongly for cat faces, another for human faces, and another for human bodies.</p>
+  <p>The press summarised it as "the network that learned to recognise cats by watching YouTube". The lesson for students is the one from 1996 at a larger scale: reconstruction pressure plus a constraint can produce concepts that nobody asked for.</p>
+  <div class="callout" style="--c:var(--c-sp)">
+    <h4>Be honest about what it was</h4>
+    <p>It was a very large sparse, autoencoder-style model with local receptive fields, pooling and contrast normalisation, not a plain autoencoder like the one in tab ⑤. And a neuron's best-matching stimulus is evidence, not proof, that it is a clean "cat detector". It makes a wonderful story and a useful moment to discuss how we interrogate learned features.</p>
+  </div>
+
+  <h3>2023: the 1996 idea, pointed at language models</h3>
+  <p>The neurons inside a language model are famously hard to read: a single neuron often responds to several unrelated things, which researchers call <b>polysemantic</b>. In 2023 Anthropic's interpretability team (Bricken et al.) trained sparse autoencoders on the internal activations of a small transformer. Instead of squeezing the activations through a bottleneck, they expanded them into many more features than there were neurons, with an L1 sparsity penalty. Many of the resulting features were far more interpretable than the neurons themselves, with examples reported such as features for Arabic script and for DNA sequences. A follow-up in 2024 (Templeton et al.) applied the method to a much larger model, Claude 3 Sonnet.</p>
+  <div class="callout" style="--c:var(--c-sp)">
+    <h4>The twist to point out</h4>
+    <p>This sparse autoencoder is <b>overcomplete</b>: its hidden layer is wider than its input, the opposite of the undercomplete autoencoder in tab ⑥. It cannot cheat by copying because the sparsity penalty allows only a few features to be active at once. Sparsity, not the bottleneck, is what forces it to learn something.</p>
+  </div>
+
+  <!-- ───────── 6 ───────── -->
+  <h2 id="bl-s6">Where each variant ended up</h2>
+  <p>The family was not designed to make images. Each member fixed one weakness, and the fixes turned out to be building blocks for things nobody had planned. Here is where the trail leads.</p>
+
+  <div class="apps">
+    <div class="app" style="--c:var(--c-ae)"><h4>Anomaly detection</h4><p class="tag">Plain and contractive autoencoders</p>
+      <p>Train only on normal data, then flag inputs the model reconstructs badly. Used for ECG abnormalities, machine faults from vibration signals, network intrusion and fraud.</p>
+      <p class="cv">Watch out: a powerful autoencoder may reconstruct anomalies well too, so the bottleneck size matters.</p></div>
+    <div class="app" style="--c:var(--c-dn)"><h4>Restoring images and audio</h4><p class="tag">Denoising autoencoders, U-Nets</p>
+      <p>MRI and CT denoising, audio cleanup and old-photo restoration. Noise2Noise (Lehtinen et al., 2018) went further and showed a denoiser can be trained from pairs of noisy images with no clean targets at all.</p></div>
+    <div class="app" style="--c:var(--c-va)"><h4>Drug discovery</h4><p class="tag">Variational autoencoders</p>
+      <p>Gómez-Bombarelli et al. (2018) encoded molecules, written as text strings, into a continuous latent space, then searched that space for molecules with desirable properties and decoded them. The smooth latent space is what makes the search possible.</p>
+      <p class="cv">Not every decoded string was a valid molecule, a known limitation that motivated later work.</p></div>
+    <div class="app" style="--c:var(--c-va)"><h4>Music</h4><p class="tag">Variational autoencoders</p>
+      <p>Google Magenta's MusicVAE (Roberts et al., 2018) interpolates between melodies and drum patterns by walking a straight line through latent space, the interpolation property from section 3.</p></div>
+    <div class="app" style="--c:var(--c-va)"><h4>Single-cell biology</h4><p class="tag">Variational autoencoders</p>
+      <p>scVI (Lopez et al., 2018) models single-cell gene-expression counts with a VAE, helping with tasks such as removing batch effects and clustering cell types.</p></div>
+    <div class="app" style="--c:var(--c-va)"><h4>Recommendation</h4><p class="tag">Variational autoencoders</p>
+      <p>Liang et al. (2018) applied a VAE to collaborative filtering: encode a user's history of interactions into a distribution, decode scores for items they have not seen.</p></div>
+    <div class="app" style="--c:var(--c-sp)"><h4>Interpretability</h4><p class="tag">Sparse autoencoders</p>
+      <p>Splitting the internal activations of language models into human-readable features, as in section 5. The 1996 sparse-coding idea, aimed at 2020s models.</p></div>
+    <div class="app" style="--c:var(--c-dn)"><h4>Image generation</h4><p class="tag">Denoising, VAE and VQ-VAE together</p>
+      <p>Stable Diffusion is a latent diffusion model (Rombach et al., 2022): an autoencoder compresses images into a small latent space, and diffusion runs there, which is far cheaper than working on pixels. The first DALL·E (2021) used a discrete VAE from the same family as VQ-VAE to turn images into tokens.</p></div>
+  </div>
+
+  <h3>The whole story in one table</h3>
+  <div class="tscroll"><table>
+    <tr><th>Belief written into the loss</th><th>Variant</th><th>What it became useful for</th></tr>
+    <tr><td>Compact is good</td><td style="color:var(--c-ae)">Autoencoder</td><td>Compression, PCA-like reduction, anomaly detection</td></tr>
+    <tr><td>Sparse is good</td><td style="color:var(--c-sp)">Sparse autoencoder</td><td>Feature discovery, language-model interpretability</td></tr>
+    <tr><td>Robust is good</td><td style="color:var(--c-dn)">Denoising, contractive</td><td>Restoration, robust features, manifold learning</td></tr>
+    <tr><td>Smooth and samplable is good</td><td style="color:var(--c-va)">VAE</td><td>Generation, molecule search, latent-space editing</td></tr>
+    <tr><td>Undo noise step by step</td><td style="color:var(--c-dn)">Diffusion</td><td>Image, audio and video generation</td></tr>
+  </table></div>
+
+  <!-- ───────── 7 ───────── -->
+  <h2 id="bl-s7">Try it: one class, four losses</h2>
+  <p>The best way to make "the loss is the intention" believable is to let students see it. The Colab-ready cell below defines a single small network and switches its behaviour with one <code>mode</code> argument. It is deliberately short: a 784 → 256 → 32 → 256 → 784 network on MNIST, trained for a few epochs.</p>
+
+  <div class="codewrap">
+    <button class="copybtn" id="copy-code" type="button">Copy</button>
+<pre class="code" id="code-block">import torch, torch.nn as nn, torch.nn.functional as F
+from torch.utils.data import DataLoader
+from torchvision import datasets, transforms
+import matplotlib.pyplot as plt
+
+device = "cuda" if torch.cuda.is_available() else "cpu"
+data = DataLoader(
+    datasets.MNIST(".", train=True, download=True, transform=transforms.ToTensor()),
+    batch_size=128, shuffle=True)
+
+class Net(nn.Module):
+    """One network body. Only the loss (and one extra layer for the VAE) changes."""
+    def __init__(self, d=32, vae=False):
+        super().__init__()
+        self.vae = vae
+        self.enc = nn.Sequential(nn.Flatten(), nn.Linear(784, 256), nn.ReLU())
+        self.to_mu = nn.Linear(256, d)
+        self.to_logvar = nn.Linear(256, d) if vae else None
+        self.dec = nn.Sequential(nn.Linear(d, 256), nn.ReLU(),
+                                 nn.Linear(256, 784), nn.Sigmoid())
+
+    def forward(self, x):
+        h = self.enc(x)
+        mu = self.to_mu(h)
+        if not self.vae:
+            return self.dec(mu), mu, None
+        logvar = self.to_logvar(h)
+        z = mu + torch.exp(0.5 * logvar) * torch.randn_like(mu)   # reparameterization trick
+        return self.dec(z), mu, logvar
+
+def loss_fn(mode, net, x, beta=1.0, lam=0.1, noise=0.3):
+    # denoising: corrupt the input, but keep the CLEAN x as the target
+    x_in = (x + noise * torch.randn_like(x)).clamp(0, 1) if mode == "denoising" else x
+    x_hat, mu, logvar = net(x_in)
+    rec = F.binary_cross_entropy(x_hat, x.flatten(1), reduction="none").sum(1).mean()
+    if mode == "sparse":
+        return rec + lam * mu.abs().sum(1).mean()                 # L1 penalty on the code
+    if mode == "vae":
+        kl = -0.5 * (1 + logvar - mu**2 - logvar.exp()).sum(1).mean()
+        return rec + beta * kl                                    # KL toward N(0, I)
+    return rec                                                    # "plain" and "denoising"
+
+def train(mode, epochs=5, **kw):
+    net = Net(vae=(mode == "vae")).to(device)
+    opt = torch.optim.Adam(net.parameters(), lr=1e-3)
+    for epoch in range(epochs):
+        for x, _ in data:
+            x = x.to(device)
+            loss = loss_fn(mode, net, x, **kw)
+            opt.zero_grad(); loss.backward(); opt.step()
+        print(f"{mode:10s} epoch {epoch + 1}  loss {loss.item():.1f}")
+    return net.eval()
+
+nets = {m: train(m) for m in ["plain", "denoising", "sparse", "vae"]}
+
+def show(imgs, title):
+    fig, ax = plt.subplots(1, 8, figsize=(12, 1.8))
+    for a, im in zip(ax, imgs):
+        a.imshow(im.reshape(28, 28).cpu().numpy(), cmap="gray"); a.axis("off")
+    fig.suptitle(title); plt.show()
+
+with torch.no_grad():
+    z = torch.randn(8, 32, device=device)                 # random points in latent space
+    show(nets["plain"].dec(z), "plain AE decoding random z")
+    show(nets["vae"].dec(z),   "VAE decoding random z")
+
+    x, _ = next(iter(data)); x = x[:8].to(device)
+    noisy = (x + 0.3 * torch.randn_like(x)).clamp(0, 1)
+    show(noisy, "noisy input")
+    show(nets["denoising"](noisy)[0], "denoising AE output")</pre>
+  </div>
+
+  <h3>What to look for</h3>
+  <p><b>Random z.</b> The plain autoencoder usually decodes random latent vectors into smudges, because most of latent space is a gap. The VAE, whose latent space was pulled toward N(0, I), usually produces digit-like shapes. This single comparison carries the whole argument of section 3.</p>
+  <p><b>Denoising.</b> Feed the denoising network a noisy digit and it should return something visibly cleaner, even though it never saw that particular noise pattern.</p>
+  <p><b>Exercises.</b> Train the VAE with <code>beta=0.1</code>, <code>1</code> and <code>5</code> and compare reconstructions with random samples. Count how many entries of <code>mu</code> are near zero for the sparse model versus the plain one. As a stretch, add a contractive mode. For a single sigmoid encoder layer h = σ(Wx + b), the penalty has a closed form: the sum over hidden units j of (h<sub>j</sub>(1 − h<sub>j</sub>))² times the sum of the squared weights in row j of W.</p>
+
+  <!-- ───────── 8 ───────── -->
+  <h2 id="bl-s8">Teaching this in thirty minutes</h2>
+  <p>A suggested order that follows the story of this page. The pacing is a guide, not a rule.</p>
+
+  <div class="plan">
+    <div><span class="mn">0 to 5 min</span><span><b>Open with the cat neuron</b>Tell the 2012 story, then ask: nobody gave it labels, so what was it being trained to do?</span></div>
+    <div><span class="mn">5 to 10 min</span><span><b>Backpropagation is blind</b>Show the four-row table from section 1 and land the pull-quote: architecture is capacity, loss is intention.</span></div>
+    <div><span class="mn">10 to 18 min</span><span><b>Walk the timeline</b>Use the problem, move, lesson triples. Stop at 1996, 2008 and 2013 for a "what would you have tried?" pause.</span></div>
+    <div><span class="mn">18 to 25 min</span><span><b>Drag the β slider live</b>Ask students to predict the meters before each move. Then show the random-z comparison from the code cell.</span></div>
+    <div><span class="mn">25 to 30 min</span><span><b>Close with the table</b>End on: a loss function is a statement of what we believe a good representation is.</span></div>
+  </div>
+
+  <h3>Questions to ask, with answers to open afterwards</h3>
+  <details><summary>If the hidden layer is wider than the input, what stops a plain autoencoder from learning the identity?</summary>
+    <div class="ans"><p>Nothing. That is exactly why overcomplete autoencoders need something extra: noise on the input (denoising), a sparsity penalty, or a Jacobian penalty.</p></div></details>
+  <details><summary>Why is a skip connection from input to output harmless in diffusion, but harmful in a plain autoencoder?</summary>
+    <div class="ans"><p>In a plain autoencoder the target equals the input, so a skip lets the network copy and skip the bottleneck. In denoising and diffusion the input is noisy and the target is different, so copying the input does not solve the task.</p></div></details>
+  <details><summary>Why does a VAE need the reparameterization trick?</summary>
+    <div class="ans"><p>Sampling z directly from N(μ, σ²) is a random operation that gradients cannot pass through. Writing z = μ + σ ⊙ ε moves the randomness into ε, so z is a differentiable function of μ and σ.</p></div></details>
+  <details><summary>Every image your VAE generates looks like the same blurry average. Which knob do you turn, and which way?</summary>
+    <div class="ans"><p>β is probably too high, pushing toward posterior collapse. Lower β, or use KL annealing so the decoder learns to rely on z before the penalty is at full strength.</p></div></details>
+  <details><summary>A sparse autoencoder for interpretability has a hidden layer many times wider than its input. Why isn't it trivially copying?</summary>
+    <div class="ans"><p>The L1 penalty allows only a few hidden units to be active for any input, so it cannot spread a copy across all of them. Sparsity plays the role the bottleneck plays in an undercomplete autoencoder.</p></div></details>
+
+  <!-- ───────── 9 ───────── -->
+  <h2 id="bl-s9">Reading list</h2>
+  <p>Ordered as they appear in the story. Journal and conference years sometimes differ from the year a paper first appeared online (for example the VAE paper appeared on arXiv in late 2013 and was presented in 2014), so please confirm years and author lists against the originals before putting them on slides.</p>
+  <ul class="refs">
+    <li><span class="yr">1986</span>Rumelhart, Hinton &amp; Williams. <em>Learning representations by back-propagating errors.</em> Nature.</li>
+    <li><span class="yr">1989</span>Baldi &amp; Hornik. <em>Neural networks and principal component analysis: Learning from examples without local minima.</em> Neural Networks.</li>
+    <li><span class="yr">1996</span>Olshausen &amp; Field. <em>Emergence of simple-cell receptive field properties by learning a sparse code for natural images.</em> Nature.</li>
+    <li><span class="yr">2006</span>Hinton &amp; Salakhutdinov. <em>Reducing the dimensionality of data with neural networks.</em> Science.</li>
+    <li><span class="yr">2008</span>Vincent, Larochelle, Bengio &amp; Manzagol. <em>Extracting and composing robust features with denoising autoencoders.</em> ICML.</li>
+    <li><span class="yr">2011</span>Rifai, Vincent, Müller, Glorot &amp; Bengio. <em>Contractive auto-encoders: Explicit invariance during feature extraction.</em> ICML.</li>
+    <li><span class="yr">2011</span>Vincent. <em>A connection between score matching and denoising autoencoders.</em> Neural Computation.</li>
+    <li><span class="yr">2012</span>Le, Ranzato, Monga, Devin, Chen, Corrado, Dean &amp; Ng. <em>Building high-level features using large scale unsupervised learning.</em> ICML.</li>
+    <li><span class="yr">2014</span>Alain &amp; Bengio. <em>What regularized auto-encoders learn from the data-generating distribution.</em> JMLR.</li>
+    <li><span class="yr">2014</span>Kingma &amp; Welling. <em>Auto-encoding variational Bayes.</em> ICLR.</li>
+    <li><span class="yr">2014</span>Rezende, Mohamed &amp; Wierstra. <em>Stochastic backpropagation and approximate inference in deep generative models.</em> ICML.</li>
+    <li><span class="yr">2015</span>Ronneberger, Fischer &amp; Brox. <em>U-Net: Convolutional networks for biomedical image segmentation.</em> MICCAI.</li>
+    <li><span class="yr">2017</span>Higgins et al. <em>β-VAE: Learning basic visual concepts with a constrained variational framework.</em> ICLR.</li>
+    <li><span class="yr">2017</span>van den Oord, Vinyals &amp; Kavukcuoglu. <em>Neural discrete representation learning.</em> NeurIPS.</li>
+    <li><span class="yr">2018</span>Gómez-Bombarelli et al. <em>Automatic chemical design using a data-driven continuous representation of molecules.</em> ACS Central Science.</li>
+    <li><span class="yr">2018</span>Liang, Krishnan, Hoffman &amp; Jebara. <em>Variational autoencoders for collaborative filtering.</em> The Web Conference.</li>
+    <li><span class="yr">2018</span>Roberts et al. <em>A hierarchical latent vector model for learning long-term structure in music.</em> ICML.</li>
+    <li><span class="yr">2018</span>Lopez, Regier, Cole, Jordan &amp; Yosef. <em>Deep generative modeling for single-cell transcriptomics.</em> Nature Methods.</li>
+    <li><span class="yr">2018</span>Lehtinen et al. <em>Noise2Noise: Learning image restoration without clean data.</em> ICML.</li>
+    <li><span class="yr">2019</span>Devlin, Chang, Lee &amp; Toutanova. <em>BERT: Pre-training of deep bidirectional transformers for language understanding.</em> NAACL.</li>
+    <li><span class="yr">2020</span>Ho, Jain &amp; Abbeel. <em>Denoising diffusion probabilistic models.</em> NeurIPS.</li>
+    <li><span class="yr">2021</span>Ramesh et al. <em>Zero-shot text-to-image generation.</em> ICML.</li>
+    <li><span class="yr">2022</span>He et al. <em>Masked autoencoders are scalable vision learners.</em> CVPR.</li>
+    <li><span class="yr">2022</span>Rombach, Blattmann, Lorenz, Esser &amp; Ommer. <em>High-resolution image synthesis with latent diffusion models.</em> CVPR.</li>
+    <li><span class="yr">2023</span>Peebles &amp; Xie. <em>Scalable diffusion models with transformers.</em> ICCV.</li>
+    <li><span class="yr">2023</span>Bricken et al. <em>Towards monosemanticity: Decomposing language models with dictionary learning.</em> Anthropic.</li>
+    <li><span class="yr">2024</span>Templeton et al. <em>Scaling monosemanticity: Extracting interpretable features from Claude 3 Sonnet.</em> Anthropic.</li>
+  </ul>
+
+  <div class="bl-foot">
+    <p class="pull" style="margin-top:0">A loss function is a statement of what we believe a good representation is.</p>
+    <div class="brow">
+      <button class="btn bg2" onclick="goTab(7);window.scrollTo({top:0,behavior:'smooth'})">Go to the exercises</button>
+      <button class="btn bo" onclick="goTab(5);window.scrollTo({top:0,behavior:'smooth'})">Back to autoencoder types</button>
+      <button class="btn bo" onclick="window.scrollTo({top:0,behavior:'smooth'})">Back to top</button>
+    </div>
+  </div>
+
+</article>
+</div>
+
+<script>
+// ── Navigation ──
+const tabs=document.querySelectorAll('.stab');
+const pages=document.querySelectorAll('.page');
+function goTab(i){tabs.forEach((t,j)=>t.classList.toggle('active',i===j));pages.forEach((p,j)=>p.classList.toggle('active',i===j));if(i===8)calcScore();}
+
+// ── Check / Reveal ──
+function norm(v){return v.toString().replace(/\s+/g,'').replace(/,/g,'').toLowerCase();}
+function chk(sid,ids){
+  let c=0;
+  ids.forEach(id=>{const el=document.getElementById(id);if(!el||el.value.trim()==='')return;if(norm(el.value)===norm(el.dataset.ans)){el.classList.add('c');el.classList.remove('w');c++;}else{el.classList.add('w');el.classList.remove('c');}});
+  const fb=document.getElementById('fb-'+sid);if(!fb)return;
+  const answered=ids.filter(id=>{const el=document.getElementById(id);return el&&el.value.trim()!=='';}).length;
+  if(answered===0){fb.className='fb err show';fb.textContent='⚠ Fill at least one blank first.';return;}
+  if(c===ids.length){fb.className='fb ok show';fb.textContent='✓ All correct!';}
+  else{fb.className='fb err show';fb.textContent=`${c}/${answered} correct — check red fields.`;}
+  upPbar();
+}
+function rev(sid,ids){ids.forEach(id=>{const el=document.getElementById(id);if(!el)return;el.value=el.dataset.ans;el.classList.add('c');el.classList.remove('w');});const fb=document.getElementById('fb-'+sid);if(fb){fb.className='fb ok show';fb.textContent='Answers revealed.';} upPbar();}
+function upPbar(){const all=document.querySelectorAll('input.f');const done=[...all].filter(el=>el.value.trim()!=='').length;document.getElementById('pbar').style.width=Math.round(done/all.length*100)+'%';}
+function calcScore(){const all=document.querySelectorAll('input.f');let c=0;all.forEach(el=>{if(norm(el.value)===norm(el.dataset.ans))c++;});document.getElementById('sc-num').textContent=c;document.getElementById('sc-tot').textContent='/ '+all.length;const p=Math.round(c/all.length*100);document.getElementById('sc-pct').textContent=p+'%';const msgs=['Review the theory tabs again!','Good effort — revisit what you missed.','Solid! A few more to nail.','Excellent — you know this well.','🏆 Perfect score!'];document.getElementById('sc-msg').textContent=msgs[Math.min(4,Math.floor(p/20))];}
+function revealAll(){document.querySelectorAll('input.f').forEach(el=>{el.value=el.dataset.ans;el.classList.add('c');el.classList.remove('w');});upPbar();calcScore();}
+function resetAll(){document.querySelectorAll('input.f').forEach(el=>{el.value='';el.classList.remove('c','w');});document.querySelectorAll('.fb').forEach(el=>el.classList.remove('show'));document.getElementById('pbar').style.width='0%';['sc-num','sc-pct','sc-tot'].forEach(id=>document.getElementById(id).textContent='—');document.getElementById('sc-msg').textContent='';}
+
+// ── Stride animation ──
+const SI=[[3,1,2,0,1],[0,2,1,3,2],[1,0,3,1,0],[2,1,0,2,1],[0,3,1,0,2]];
+const sp1=[[0,0],[0,1],[0,2],[1,0],[1,1],[1,2],[2,0],[2,1],[2,2]];
+const sp2=[[0,0],[0,2],[2,0],[2,2]];
+let ss1=0,ss2=0,st=null;
+function buildSG(id,pos,step,fs){
+  const el=document.getElementById(id);if(!el)return;el.innerHTML='';
+  const [hr,hc]=pos[step]||[-1,-1];
+  for(let r=0;r<5;r++)for(let c=0;c<5;c++){
+    const d=document.createElement('div');
+    const iw=(r>=hr&&r<hr+fs&&c>=hc&&c<hc+fs);
+    d.style.cssText=`width:28px;height:28px;border-radius:3px;display:flex;align-items:center;justify-content:center;font-family:var(--mo);font-size:11px;font-weight:600;border:1px solid ${iw?'var(--ac)':'var(--bdr)'};background:${iw?'rgba(79,142,247,.25)':'var(--sur2)'};color:${iw?'var(--ac)':'var(--tx)'}`;
+    d.textContent=SI[r][c];el.appendChild(d);}
+}
+function strideReset(){clearInterval(st);ss1=0;ss2=0;buildSG('s1g',sp1,0,3);buildSG('s2g',sp2,0,3);}
+function strideAnim(){clearInterval(st);ss1=0;ss2=0;st=setInterval(()=>{if(ss1<9){buildSG('s1g',sp1,ss1,3);ss1++;}if(ss2<4){buildSG('s2g',sp2,ss2,3);ss2++;}if(ss1>=9&&ss2>=4)clearInterval(st);},650);}
+window.addEventListener('load',()=>{strideReset();});
+</script>
+<script>
+// ═════════ BLOG · page 9 ═════════
+function goBlog(){goTab(9);window.scrollTo({top:0,behavior:'smooth'});}
+function blSec(id){const e=document.getElementById(id);if(e)e.scrollIntoView({behavior:'smooth',block:'start'});}
+
+(function(){
+  // shared seeded RNG so the toy figures look the same every visit
+  function mulberry(seed){return function(){seed|=0;seed=seed+0x6D2B79F5|0;let t=Math.imul(seed^seed>>>15,1|seed);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;};}
+  function gaussFrom(r){return function(){let u=0,v=0;while(!u)u=r();while(!v)v=r();return Math.sqrt(-2*Math.log(u))*Math.cos(2*Math.PI*v);};}
+  const NS='http://www.w3.org/2000/svg';
+
+  /* ── 1. Variant strip ── */
+  const LB=[
+    {k:'plain',n:'Plain autoencoder',c:'#4f8ef7',sees:'x, the clean input',loss:'L = ‖x − x̂‖²',
+     pun:'Any reconstruction error. If the middle layer is wide enough, copying is a perfect solution, so nothing forces the network to learn anything useful. The bottleneck has to do all the work.',
+     use:'Compression, PCA-style dimensionality reduction, anomaly detection.'},
+    {k:'den',n:'Denoising',c:'#f5c842',sees:'x̃, a corrupted copy of x',loss:'L = ‖x − g(f(x̃))‖²',
+     pun:'Relying on the exact input values. Because the target is the clean x, the network must learn what the data is supposed to look like.',
+     use:'Restoring scans and audio; the road to masked prediction and diffusion.'},
+    {k:'sp',n:'Sparse',c:'#7c5df0',sees:'x, the clean input',loss:'L = ‖x − x̂‖² + λ‖h‖₁',
+     pun:'Having many active units at once. Only a few features may fire for any input, so each one has to mean something.',
+     use:'Feature discovery, and interpretability of language models.'},
+    {k:'co',n:'Contractive',c:'#f7934f',sees:'x, the clean input',loss:'L = ‖x − x̂‖² + λ‖∂h/∂x‖²_F',
+     pun:'A code that moves when the input barely moves. The code becomes blind to directions in which the data does not vary.',
+     use:'Robust features, learning the shape of the data manifold.'},
+    {k:'va',n:'VAE',c:'#2dd4bf',sees:'x, encoded as a cloud N(μ, σ²)',loss:'L = ‖x − x̂‖² + β·KL(N(μ,σ²) ‖ N(0,I))',
+     pun:'Clouds that drift away from the prior or shrink to single points. Every region of latent space must decode to something sensible.',
+     use:'Generation, molecule search, smooth interpolation, latent-space editing.'}
+  ];
+  const row=document.getElementById('lb-row'),panel=document.getElementById('lb-panel');
+  if(row&&panel){
+    function show(k){
+      const d=LB.find(x=>x.k===k);
+      [...row.children].forEach(b=>b.setAttribute('aria-pressed',b.dataset.k===k?'true':'false'));
+      panel.style.setProperty('--c',d.c);
+      panel.innerHTML='<div><h4>The network sees, and the loss</h4><div class="fm">sees: '+d.sees+'<br>'+d.loss+'</div></div>'+
+                      '<div><h4>What the gradient now punishes</h4><p>'+d.pun+'</p></div>'+
+                      '<div><h4>What it is used for</h4><p>'+d.use+'</p></div>';
+    }
+    LB.forEach(d=>{
+      const b=document.createElement('button');b.type='button';b.className='lb-btn';b.dataset.k=d.k;b.setAttribute('aria-pressed','false');
+      b.style.setProperty('--c',d.c);b.innerHTML='<i></i>'+d.n;b.addEventListener('click',()=>show(d.k));row.appendChild(b);
+    });
+    show('plain');
+  }
+
+  /* ── 2. β widget ── */
+  const bvSvg=document.getElementById('bv-svg');
+  if(bvSvg){
+    const K=8,CX=210,CY=150,S=52;
+    const cols=['#4f8ef7','#7c5df0','#f7934f','#f5c842','#2dd4bf','#29d47c','#f76060','#c084fc'];
+    const g=gaussFrom(mulberry(11));
+    const P=[];while(P.length<500){const p=[g(),g()];if(Math.hypot(p[0],p[1])<2)P.push(p);}   // fixed prior draws inside the 2-sigma circle
+    const ang=[...Array(K)].map((_,i)=>i/K*2*Math.PI+0.3);
+    const rng=document.getElementById('bv-range');
+    const el=(n,a)=>{const e=document.createElementNS(NS,n);for(const k in a)e.setAttribute(k,a[k]);return e;};
+    const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+    function draw(){
+      const t=+rng.value/100;
+      const beta=Math.pow(10,-2+3*t);
+      document.getElementById('bv-beta').textContent=beta<0.1?beta.toFixed(3):beta<1?beta.toFixed(2):beta.toFixed(1);
+      const R=8+120*Math.pow(1-t,1.6), s=7+42*Math.pow(t,0.9), rad=2*s;
+      const C=ang.map(a=>[CX+R*Math.cos(a),CY+R*Math.sin(a)]);
+      const covered=(x,y)=>C.some(c=>Math.hypot(x-c[0],y-c[1])<rad);
+      // metrics
+      let hit=0;for(const p of P){if(covered(CX+S*p[0],CY+S*p[1]))hit++;}
+      const cover=hit/P.length;
+      const sharp=clamp((2*R*Math.sin(Math.PI/K))/(2*s)/1.5,0,1);
+      let lh=0;const LN=40;
+      for(let i=0;i<=LN;i++){const f=i/LN;const x=C[0][0]+(C[K/2][0]-C[0][0])*f,y=C[0][1]+(C[K/2][1]-C[0][1])*f;if(covered(x,y))lh++;}
+      const path=lh/(LN+1);
+      // draw
+      bvSvg.innerHTML='';
+      bvSvg.appendChild(el('circle',{cx:CX,cy:CY,r:2*S,fill:'none',stroke:'#6b7599','stroke-width':1,'stroke-dasharray':'4 4'}));
+      bvSvg.appendChild(el('text',{x:CX+2*S*0.72+4,y:CY-2*S*0.72,fill:'#6b7599','font-size':10,'font-family':'IBM Plex Mono,monospace'})).textContent='prior N(0, I)';
+      C.forEach((c,i)=>{
+        bvSvg.appendChild(el('circle',{cx:c[0],cy:c[1],r:rad,fill:cols[i],'fill-opacity':.2,stroke:cols[i],'stroke-width':1.2,'stroke-opacity':.8}));
+      });
+      C.forEach((c,i)=>bvSvg.appendChild(el('circle',{cx:c[0],cy:c[1],r:2.6,fill:cols[i]})));
+      // interpolation path
+      bvSvg.appendChild(el('line',{x1:C[0][0],y1:C[0][1],x2:C[K/2][0],y2:C[K/2][1],stroke:'#dfe6fb','stroke-width':1,'stroke-dasharray':'3 3','stroke-opacity':.6}));
+      for(let i=1;i<LN;i+=3){const f=i/LN;const x=C[0][0]+(C[K/2][0]-C[0][0])*f,y=C[0][1]+(C[K/2][1]-C[0][1])*f;
+        bvSvg.appendChild(el('circle',{cx:x,cy:y,r:2.4,fill:'none',stroke:covered(x,y)?'#29d47c':'#f76060','stroke-width':1.3}));}
+      // prior samples
+      for(let i=0;i<110;i++){const x=CX+S*P[i][0],y=CY+S*P[i][1];if(x<4||x>416||y<4||y>296)continue;
+        bvSvg.appendChild(el('circle',{cx:x,cy:y,r:2.6,fill:covered(x,y)?'#29d47c':'#f76060','fill-opacity':covered(x,y)?.95:.75}));}
+      // meters
+      const set=(id,v)=>{document.getElementById(id).style.width=Math.round(v*100)+'%';document.getElementById(id+'v').textContent=Math.round(v*100)+'%';};
+      set('m1',sharp);set('m2',cover);set('m3',path);
+      const vd=document.getElementById('bv-verdict');
+      if(cover<0.5&&sharp>=0.5)vd.textContent='Autoencoder territory. Every input has its own isolated spot, so reconstruction is excellent, but most random z values fall in the gaps and decode to junk. Good for compression and features, poor for generation.';
+      else if(sharp<0.3)vd.textContent='Over-regularised. The clouds have merged into one blob, so z says almost nothing about which input it came from. Everything is samplable, but outputs are blurry and generic. At the extreme this is posterior collapse.';
+      else vd.textContent='A workable middle. Clouds overlap enough that random samples and straight-line paths mostly land on something meaningful, while different inputs are still distinguishable. Most practical VAEs live somewhere here, tuned to the task.';
+    }
+    rng.addEventListener('input',draw);draw();
+  }
+
+  /* ── 3. Denoiser widget ── */
+  const dn=document.getElementById('dn-svg');
+  if(dn){
+    const N=170,R=85,CX=210,CY=150;
+    const g=gaussFrom(mulberry(23));
+    const clean=[...Array(N)].map((_,i)=>{const a=i/N*2*Math.PI;return[R*Math.cos(a),R*Math.sin(a)];});
+    const eps=[...Array(N)].map(()=>[g(),g()]);
+    const rng=document.getElementById('dn-range'),chk=document.getElementById('dn-arrows');
+    const el=(n,a)=>{const e=document.createElementNS(NS,n);for(const k in a)e.setAttribute(k,a[k]);return e;};
+    let cur=[],steps=0;
+    const proj=p=>{const d=Math.hypot(p[0],p[1])||1e-6;return[p[0]/d*R,p[1]/d*R];};
+    function noisy(){const s=+rng.value;document.getElementById('dn-sig').textContent=s;cur=clean.map((p,i)=>[p[0]+s*eps[i][0],p[1]+s*eps[i][1]]);steps=0;draw();}
+    function step(){cur=cur.map(p=>{const q=proj(p);return[p[0]+.45*(q[0]-p[0]),p[1]+.45*(q[1]-p[1])];});steps++;draw();}
+    function draw(){
+      dn.innerHTML='';
+      const defs=el('defs',{});const mk=el('marker',{id:'dn-ah',viewBox:'0 0 10 10',refX:8,refY:5,markerWidth:5,markerHeight:5,orient:'auto'});
+      mk.appendChild(el('path',{d:'M2 2L8 5L2 8',fill:'none',stroke:'#f5c842','stroke-width':1.6,'stroke-linecap':'round'}));defs.appendChild(mk);dn.appendChild(defs);
+      dn.appendChild(el('circle',{cx:CX,cy:CY,r:R,fill:'none',stroke:'#4f8ef7','stroke-width':1.4,'stroke-opacity':.55}));
+      if(chk.checked){
+        for(let i=0;i<N;i+=5){const p=cur[i],q=proj(p);const dx=q[0]-p[0],dy=q[1]-p[1];const L=Math.hypot(dx,dy);if(L<3)continue;
+          dn.appendChild(el('line',{x1:CX+p[0],y1:CY+p[1],x2:CX+p[0]+dx*.6,y2:CY+p[1]+dy*.6,stroke:'#f5c842','stroke-opacity':.55,'stroke-width':1,'marker-end':'url(#dn-ah)'}));}
+      }
+      cur.forEach(p=>{const x=CX+p[0],y=CY+p[1];if(x<3||x>417||y<3||y>297)return;dn.appendChild(el('circle',{cx:x,cy:y,r:2.6,fill:'#dfe6fb','fill-opacity':.9}));});
+      const md=cur.reduce((a,p)=>a+Math.abs(Math.hypot(p[0],p[1])-R),0)/N;
+      document.getElementById('dn-read').innerHTML='steps taken: <b>'+steps+'</b><br>average distance from the ring: <b>'+md.toFixed(1)+'</b> px';
+    }
+    rng.addEventListener('input',noisy);chk.addEventListener('change',draw);
+    document.getElementById('dn-step').addEventListener('click',step);
+    document.getElementById('dn-reset').addEventListener('click',noisy);
+    noisy();
+  }
+
+  /* ── 4. Code block: highlight + copy ── */
+  const pre=document.getElementById('code-block');
+  if(pre){
+    const raw=pre.textContent;
+    const esc=t=>t.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+    const tok=/("[^"\n]*"|\b(?:import|from|class|def|return|if|not|for|in|as|else|True|None|with)\b|\b\d+(?:\.\d+)?(?:e-?\d+)?\b)/g;
+    pre.innerHTML=raw.split('\n').map(line=>{
+      const i=line.indexOf('#');
+      const code=i>=0?line.slice(0,i):line, com=i>=0?line.slice(i):'';
+      const h=esc(code).replace(tok,m=>{
+        if(m[0]==='"')return '<span class="st">'+m+'</span>';
+        if(/^\d/.test(m))return '<span class="nu">'+m+'</span>';
+        return '<span class="kw">'+m+'</span>';
+      });
+      return h+(com?'<span class="cm">'+esc(com)+'</span>':'');
+    }).join('\n');
+    const btn=document.getElementById('copy-code');
+    btn.addEventListener('click',()=>{
+      const done=()=>{btn.textContent='Copied';setTimeout(()=>btn.textContent='Copy',1600);};
+      const fallback=()=>{const ta=document.createElement('textarea');ta.value=raw;ta.style.position='fixed';ta.style.opacity='0';document.body.appendChild(ta);ta.select();try{document.execCommand('copy');done();}catch(e){btn.textContent='Select and copy manually';}document.body.removeChild(ta);};
+      if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(raw).then(done,fallback);}else fallback();
+    });
+  }
+})();
+</script>
+</body>
+</html>

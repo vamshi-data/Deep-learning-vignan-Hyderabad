@@ -1,0 +1,1047 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Feature Extraction vs. Fine-Tuning — VGG19 Layer Explorer</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --paper:#eef3f8;
+    --paper-2:#e3ebf3;
+    --ink:#14263c;
+    --ink-soft:#4a5c72;
+    --line:rgba(20,38,60,0.14);
+    --line-soft:rgba(20,38,60,0.08);
+    --teal:#2c8380;
+    --teal-soft:#d9ecea;
+    --copper:#b5722f;
+    --copper-soft:#f3e3d0;
+    --green:#3c7a4d;
+    --green-soft:#dcecdf;
+    --slate:#7c8898;
+    --slate-soft:#e7eaee;
+    --card:#ffffff;
+    --shadow: 0 1px 0 rgba(20,38,60,0.06);
+    --radius: 3px;
+  }
+  *{box-sizing:border-box;}
+  html{-webkit-font-smoothing:antialiased;}
+  body{
+    margin:0;
+    background:
+      linear-gradient(var(--line-soft) 1px, transparent 1px) 0 0/100% 28px,
+      linear-gradient(90deg, var(--line-soft) 1px, transparent 1px) 0 0/28px 100%,
+      var(--paper);
+    color:var(--ink);
+    font-family:'IBM Plex Sans', system-ui, sans-serif;
+    line-height:1.55;
+  }
+  .wrap{max-width:1180px; margin:0 auto; padding:0 28px 100px;}
+  header.top{
+    padding:56px 28px 34px;
+    max-width:1180px; margin:0 auto;
+    border-bottom:1px solid var(--line);
+  }
+  .eyebrow{
+    font-family:'IBM Plex Mono', monospace;
+    font-size:12.5px;
+    color:var(--ink-soft);
+    letter-spacing:.02em;
+    margin:0 0 14px;
+  }
+  h1{
+    font-family:'Space Grotesk', sans-serif;
+    font-weight:600;
+    font-size:clamp(30px, 4.4vw, 46px);
+    line-height:1.08;
+    margin:0 0 16px;
+    max-width:16ch;
+  }
+  .lede{
+    font-size:17px;
+    color:var(--ink-soft);
+    max-width:62ch;
+    margin:0;
+  }
+  .lede b{color:var(--ink); font-weight:600;}
+
+  section{padding-top:52px;}
+  h2{
+    font-family:'Space Grotesk', sans-serif;
+    font-size:22px;
+    font-weight:600;
+    margin:0 0 6px;
+  }
+  .section-note{
+    color:var(--ink-soft);
+    font-size:14.5px;
+    max-width:68ch;
+    margin:0 0 24px;
+  }
+  p.body-text{max-width:66ch; color:var(--ink-soft); font-size:15px;}
+  p.body-text b{color:var(--ink);}
+
+  /* ---------- intro two-up ---------- */
+  .intro-grid{
+    display:grid; grid-template-columns: 1.1fr .9fr; gap:44px;
+    align-items:start;
+  }
+  .intro-grid .callout{
+    background:var(--card);
+    border:1px solid var(--line);
+    border-left:3px solid var(--copper);
+    padding:18px 20px;
+    font-size:14.5px;
+    color:var(--ink-soft);
+  }
+  .intro-grid .callout b{color:var(--ink);}
+  @media (max-width:860px){ .intro-grid{grid-template-columns:1fr;} }
+
+  /* ---------- mode tabs ---------- */
+  .tabs{
+    display:flex; gap:2px; border:1px solid var(--line); width:fit-content;
+    background:var(--line);
+  }
+  .tab{
+    font-family:'IBM Plex Mono', monospace;
+    font-size:13px;
+    padding:11px 18px;
+    background:var(--paper-2);
+    border:none;
+    color:var(--ink-soft);
+    cursor:pointer;
+  }
+  .tab:hover{color:var(--ink);}
+  .tab.active{background:var(--ink); color:var(--paper);}
+
+  .mode-desc{
+    margin-top:22px;
+    max-width:70ch;
+    font-size:15px;
+    color:var(--ink-soft);
+  }
+  .mode-desc b{color:var(--ink);}
+  .mode-desc .tag{
+    display:inline-block;
+    font-family:'IBM Plex Mono', monospace;
+    font-size:11.5px;
+    padding:2px 7px;
+    border-radius:2px;
+    margin-right:6px;
+    vertical-align:1px;
+  }
+
+  .finetune-controls{
+    margin-top:18px;
+    display:flex; align-items:center; gap:12px; flex-wrap:wrap;
+  }
+  .finetune-controls label{
+    font-family:'IBM Plex Mono', monospace;
+    font-size:12.5px;
+    color:var(--ink-soft);
+  }
+  select{
+    font-family:'IBM Plex Mono', monospace;
+    font-size:13px;
+    padding:8px 10px;
+    border:1px solid var(--line);
+    background:var(--card);
+    color:var(--ink);
+  }
+
+  /* ---------- legend ---------- */
+  .legend{
+    display:flex; gap:18px; flex-wrap:wrap;
+    margin:26px 0 18px;
+    font-family:'IBM Plex Mono', monospace;
+    font-size:12px;
+    color:var(--ink-soft);
+  }
+  .legend span{display:inline-flex; align-items:center; gap:7px;}
+  .swatch{width:11px; height:11px; display:inline-block; border-radius:2px;}
+
+  /* ---------- pipeline diagram ---------- */
+  .pipeline{
+    display:flex; flex-direction:column; gap:0;
+    border:1px solid var(--line);
+    background:var(--card);
+  }
+  .block-row{
+    display:flex; align-items:stretch;
+    border-bottom:1px solid var(--line);
+  }
+  .block-row:last-child{border-bottom:none;}
+  .block-label{
+    width:150px; flex-shrink:0;
+    padding:16px 16px;
+    border-right:1px solid var(--line);
+    background:var(--paper-2);
+  }
+  .block-label .name{
+    font-family:'Space Grotesk', sans-serif;
+    font-weight:600;
+    font-size:15px;
+  }
+  .block-label .ch{
+    font-family:'IBM Plex Mono', monospace;
+    font-size:11px;
+    color:var(--ink-soft);
+    margin-top:3px;
+  }
+  .chip-row{
+    display:flex; flex-wrap:wrap; align-content:center; gap:8px;
+    padding:14px 16px;
+    flex:1;
+  }
+  .chip{
+    font-family:'IBM Plex Mono', monospace;
+    font-size:12.5px;
+    padding:8px 12px;
+    border:1px solid var(--line);
+    background:var(--paper);
+    cursor:pointer;
+    color:var(--ink-soft);
+    transition:transform .08s ease, box-shadow .08s ease;
+    position:relative;
+    user-select:none;
+  }
+  .chip:hover{transform:translateY(-1px); box-shadow:0 3px 0 rgba(20,38,60,0.12);}
+  .chip.selected{outline:2px solid var(--ink); outline-offset:2px;}
+  .chip .idx{opacity:.55; font-size:10.5px; margin-right:5px;}
+  .chip.pool{
+    font-style:normal; color:var(--slate);
+    background:repeating-linear-gradient(45deg, var(--slate-soft), var(--slate-soft) 4px, var(--paper) 4px, var(--paper) 8px);
+    border-style:dashed;
+    cursor:default;
+  }
+  .chip.pool:hover{transform:none; box-shadow:none;}
+
+  .chip.role-frozen{background:var(--slate-soft); color:var(--ink-soft); border-color:var(--line);}
+  .chip.role-trainable{background:var(--green-soft); color:#25502f; border-color:var(--green);}
+  .chip.role-style{background:var(--teal-soft); color:#1c5654; border-color:var(--teal);}
+  .chip.role-content{background:var(--copper-soft); color:#7c4d1c; border-color:var(--copper);}
+
+  .head-row{
+    display:flex; align-items:stretch;
+  }
+  .head-row .block-label{background:var(--paper);}
+  .head-row .block-label .name{color:var(--ink-soft); font-style:italic; font-weight:500;}
+
+  /* ---------- detail panel ---------- */
+  .detail-panel{
+    margin-top:22px;
+    border:1px solid var(--line);
+    background:var(--card);
+    padding:20px 22px;
+    min-height:96px;
+  }
+  .detail-panel.empty{color:var(--ink-soft); font-size:14px; display:flex; align-items:center;}
+  .detail-head{display:flex; align-items:baseline; gap:12px; margin-bottom:8px; flex-wrap:wrap;}
+  .detail-head .lname{font-family:'Space Grotesk',sans-serif; font-weight:600; font-size:18px;}
+  .detail-head .lidx{font-family:'IBM Plex Mono',monospace; font-size:12px; color:var(--ink-soft);}
+  .detail-tags{display:flex; gap:6px; flex-wrap:wrap; margin-bottom:10px;}
+  .dtag{
+    font-family:'IBM Plex Mono', monospace;
+    font-size:11px;
+    padding:3px 8px;
+    border-radius:2px;
+  }
+  .detail-panel .desc{font-size:14.5px; color:var(--ink-soft); max-width:64ch;}
+
+  /* ---------- code panel ---------- */
+  .code-wrap{
+    border:1px solid var(--line);
+    background:var(--ink);
+    margin-top:18px;
+  }
+  .code-head{
+    display:flex; justify-content:space-between; align-items:center;
+    padding:10px 16px;
+    border-bottom:1px solid rgba(255,255,255,0.12);
+  }
+  .code-head span{
+    font-family:'IBM Plex Mono', monospace;
+    font-size:12px;
+    color:#a9bacd;
+  }
+  .copy-btn{
+    font-family:'IBM Plex Mono', monospace;
+    font-size:11.5px;
+    background:transparent;
+    border:1px solid rgba(255,255,255,0.25);
+    color:#cfe0f0;
+    padding:5px 10px;
+    cursor:pointer;
+  }
+  .copy-btn:hover{border-color:#cfe0f0;}
+  pre{
+    margin:0; padding:18px 20px;
+    overflow-x:auto;
+  }
+  code{
+    font-family:'IBM Plex Mono', monospace;
+    font-size:13px;
+    color:#dce8f4;
+    line-height:1.65;
+    white-space:pre;
+  }
+  .tok-c{color:#7fa9c7;}     /* comments */
+  .tok-k{color:#e3a373;}     /* keywords */
+  .tok-s{color:#9dc7a0;}     /* strings */
+
+  /* ---------- decision helper ---------- */
+  .decision{
+    display:grid; grid-template-columns: 1fr 1fr; gap:24px;
+  }
+  @media (max-width:760px){ .decision{grid-template-columns:1fr;} }
+  .q-card{
+    border:1px solid var(--line); background:var(--card); padding:20px 22px;
+  }
+  .q-card .q{
+    font-family:'Space Grotesk',sans-serif; font-weight:600; font-size:15.5px;
+    margin-bottom:12px;
+  }
+  .opt-row{display:flex; gap:8px; flex-wrap:wrap;}
+  .opt{
+    font-family:'IBM Plex Mono', monospace; font-size:12.5px;
+    padding:8px 12px; border:1px solid var(--line); background:var(--paper);
+    cursor:pointer; color:var(--ink-soft);
+  }
+  .opt.active{background:var(--ink); color:var(--paper); border-color:var(--ink);}
+  .verdict{
+    grid-column:1 / -1;
+    border:1px solid var(--copper);
+    background:var(--copper-soft);
+    padding:18px 22px;
+  }
+  .verdict .label{
+    font-family:'IBM Plex Mono', monospace; font-size:11.5px; color:#7c4d1c;
+    margin-bottom:6px;
+  }
+  .verdict .strategy{
+    font-family:'Space Grotesk',sans-serif; font-weight:600; font-size:19px;
+    color:#5c3711; margin-bottom:6px;
+  }
+  .verdict .why{font-size:14px; color:#6b4419;}
+
+  footer{
+    margin-top:70px; padding-top:24px; border-top:1px solid var(--line);
+    font-size:13px; color:var(--ink-soft);
+  }
+
+  @media (prefers-reduced-motion: reduce){
+    .chip{transition:none;}
+  }
+
+  /* ---------- why-these-layers section ---------- */
+  .anchor-link{
+    color:var(--copper); text-decoration:underline; cursor:pointer;
+    background:none; border:none; font:inherit; padding:0;
+  }
+  .why-block{margin-top:34px;}
+  .why-block h3{
+    font-family:'Space Grotesk', sans-serif;
+    font-weight:600; font-size:17.5px;
+    margin:0 0 10px;
+  }
+  .why-block .body-text{margin-bottom:16px;}
+
+  .chart-card{
+    border:1px solid var(--line); background:var(--card);
+    padding:20px 22px 12px; margin:18px 0 24px;
+  }
+  .chart-caption{
+    font-size:13px; color:var(--ink-soft); margin-top:8px;
+    max-width:62ch;
+  }
+  .chart-caption i{color:var(--ink);}
+
+  .callout-note{
+    border:1px solid var(--line); border-left:3px solid var(--teal);
+    background:var(--card); padding:14px 18px; font-size:14px; color:var(--ink-soft);
+    margin:18px 0;
+  }
+  .callout-note b{color:var(--ink);}
+
+  /* Gram matrix worked example */
+  .gram-figure{
+    border:1px solid var(--line); background:var(--card);
+    padding:24px; margin:18px 0 10px;
+    overflow-x:auto;
+  }
+  .gram-row{
+    display:flex; align-items:center; gap:18px; flex-wrap:wrap;
+    justify-content:center;
+  }
+  .fm-block{display:flex; flex-direction:column; align-items:center; gap:8px;}
+  .fm-name{font-family:'IBM Plex Mono', monospace; font-size:12px; color:var(--ink-soft);}
+  .fm-grid{
+    display:grid; grid-template-columns:repeat(2, 34px); grid-template-rows:repeat(2, 34px);
+    gap:2px; border:1px solid var(--line);
+  }
+  .fm-cell{
+    display:flex; align-items:center; justify-content:center;
+    font-family:'IBM Plex Mono', monospace; font-size:13px; font-weight:600;
+    color:#fff;
+  }
+  .arrow-lbl{
+    font-family:'IBM Plex Mono', monospace; font-size:11px; color:var(--ink-soft);
+    text-align:center;
+  }
+  .mat-table{border-collapse:collapse; font-family:'IBM Plex Mono', monospace; font-size:13px;}
+  .mat-table td{
+    border:1px solid var(--line); width:40px; height:32px; text-align:center;
+    color:var(--ink);
+  }
+  .mat-table.gram td{color:#fff; font-weight:600;}
+  .mat-label{font-family:'IBM Plex Mono', monospace; font-size:11px; color:var(--ink-soft); margin-bottom:6px; text-align:center;}
+
+  .shift-figure{
+    border:1px solid var(--line); background:var(--card);
+    padding:20px 22px; margin:18px 0;
+  }
+  .shift-row{display:flex; align-items:center; gap:22px; flex-wrap:wrap;}
+  .strip{
+    display:grid; grid-template-columns:repeat(4, 30px); gap:2px;
+  }
+  .strip .fm-cell{font-size:12px;}
+  .shift-pair{display:flex; flex-direction:column; gap:6px; align-items:flex-start;}
+</style>
+</head>
+<body>
+
+<header class="top">
+  <p class="eyebrow">22AM301 · Deep Learning · Unit 2 companion</p>
+  <h1>Feature extraction vs. fine-tuning, layer by layer</h1>
+  <p class="lede">Click through VGG19's actual 19 layers to see what each one has learned to detect — then switch modes to see exactly which layers get <b>frozen</b> and which get <b>trained</b> under each transfer-learning strategy, with the matching code for each.</p>
+</header>
+
+<div class="wrap">
+
+  <section class="intro">
+    <div class="intro-grid">
+      <div>
+        <h2>Why the same network gives two different strategies</h2>
+        <p class="body-text">A pretrained CNN like VGG19 is not one uniform block — it's a <b>gradient of abstraction</b>. Layer 1 sees edges and colour, indistinguishable from a handcrafted Sobel filter. Layer 19 sees whole objects. Everything in between is a smooth climb from "pixel-level" to "concept-level."</p>
+        <p class="body-text">That gradient is exactly what decides <b>where you cut the network</b>: freeze the generic early layers, and either bolt on a new head (feature extraction) or cautiously re-open the late, task-specific layers (fine-tuning).</p>
+      </div>
+      <div class="callout">
+        <b>Where this evidence comes from:</b> the neural style transfer script you already have is proof, not just intuition. It optimizes an image using five <i>style</i> layers spread across all five blocks (texture at every scale) and one <i>content</i> layer, <code>conv4_2</code> (object structure, one layer before the network gets fully abstract). That split only works because the layers genuinely encode different things — the same fact transfer learning depends on.
+      </div>
+    </div>
+  </section>
+
+  <section class="modes">
+    <h2>Pick a strategy</h2>
+    <p class="section-note">The diagram and the code block below both update to match.</p>
+
+    <div class="tabs" role="tablist">
+      <button class="tab active" data-mode="extract">Feature extraction</button>
+      <button class="tab" data-mode="finetune">Fine-tuning</button>
+      <button class="tab" data-mode="style">Why it works — style transfer</button>
+    </div>
+
+    <div class="mode-desc" id="modeDesc"></div>
+
+    <div class="finetune-controls" id="finetuneControls" style="display:none;">
+      <label for="unfreezeSelect">Unfreeze from:</label>
+      <select id="unfreezeSelect">
+        <option value="block5" selected>Block 5 only (4 layers)</option>
+        <option value="block4">Block 4–5 (8 layers)</option>
+        <option value="all">All blocks (full fine-tune)</option>
+      </select>
+    </div>
+
+    <div class="legend" id="legend"></div>
+
+    <div class="pipeline" id="pipeline"></div>
+
+    <div class="detail-panel empty" id="detailPanel">Click any conv layer above to see what it typically detects, and whether it's frozen or trainable under the current strategy.</div>
+  </section>
+
+  <section class="code">
+    <h2>The code for this strategy</h2>
+    <p class="section-note">Matches exactly what's highlighted in the diagram above.</p>
+    <div class="code-wrap">
+      <div class="code-head">
+        <span id="codeLabel">feature_extraction.py</span>
+        <button class="copy-btn" id="copyBtn">Copy</button>
+      </div>
+      <pre><code id="codeBlock"></code></pre>
+    </div>
+  </section>
+
+  <section class="why" id="why-layers">
+    <h2>Why exactly these six layers?</h2>
+    <p class="section-note">The style-transfer script doesn't pick <code>'0','5','10','19','28'</code> and <code>'21'</code> arbitrarily. Here's the reasoning, worked through with real numbers.</p>
+
+    <div class="why-block">
+      <h3>Style needs many scales. Content needs exactly one.</h3>
+      <p class="body-text">Texture in an image lives at more than one scale at once. Brushwork lives in a handful of pixels; a repeating motif spans dozens; broad colour composition spans the whole canvas. A single VGG layer only sees one scale, so the script samples texture at <b>five</b> different scales — one layer per block, taken right after each block's <i>first</i> convolution (<code>conv1_1, conv2_1, conv3_1, conv4_1, conv5_1</code>), before that block starts refining the same scale further.</p>
+
+      <div class="chart-card">
+        <svg viewBox="0 0 640 250" width="100%" style="max-width:640px; display:block; margin:0 auto;" role="img" aria-label="Chart showing spatial resolution decreasing and semantic abstraction increasing across VGG19 blocks 1 to 5">
+          <!-- gridlines -->
+          <line x1="60" y1="40" x2="60" y2="200" stroke="var(--line)" stroke-width="1"/>
+          <line x1="60" y1="200" x2="500" y2="200" stroke="var(--line)" stroke-width="1"/>
+          <!-- resolution curve (teal, decreasing) -->
+          <polyline points="60,40 170,80 280,120 390,160 500,200" fill="none" stroke="#2c8380" stroke-width="2.5"/>
+          <!-- abstraction curve (copper, dashed, increasing, illustrative) -->
+          <polyline points="60,176 170,144 280,112 390,80 500,48" fill="none" stroke="#b5722f" stroke-width="2.5" stroke-dasharray="6,5"/>
+
+          <!-- style-layer markers on resolution curve -->
+          <g>
+            <circle cx="60"  cy="40"  r="6" fill="#2c8380"/><text x="60"  y="28" text-anchor="middle" font-family="IBM Plex Mono" font-size="11" fill="#14263c">224px</text>
+            <circle cx="170" cy="80"  r="6" fill="#2c8380"/><text x="170" y="68" text-anchor="middle" font-family="IBM Plex Mono" font-size="11" fill="#14263c">112px</text>
+            <circle cx="280" cy="120" r="6" fill="#2c8380"/><text x="280" y="108" text-anchor="middle" font-family="IBM Plex Mono" font-size="11" fill="#14263c">56px</text>
+            <circle cx="390" cy="160" r="6" fill="#2c8380"/><text x="378" y="148" text-anchor="middle" font-family="IBM Plex Mono" font-size="11" fill="#14263c">28px</text>
+            <circle cx="500" cy="200" r="6" fill="#2c8380"/><text x="500" y="188" text-anchor="middle" font-family="IBM Plex Mono" font-size="11" fill="#14263c">14px</text>
+          </g>
+
+          <!-- content-layer marker: same resolution as conv4_1, offset slightly right -->
+          <line x1="390" y1="160" x2="412" y2="160" stroke="#b5722f" stroke-width="1.5" stroke-dasharray="2,3"/>
+          <circle cx="412" cy="160" r="6" fill="#b5722f"/>
+          <text x="412" y="178" text-anchor="middle" font-family="IBM Plex Mono" font-size="10.5" fill="#7c4d1c">conv4_2</text>
+
+          <!-- x-axis block labels -->
+          <text x="60"  y="218" text-anchor="middle" font-family="Space Grotesk" font-weight="600" font-size="12.5" fill="#14263c">Block 1</text>
+          <text x="170" y="218" text-anchor="middle" font-family="Space Grotesk" font-weight="600" font-size="12.5" fill="#14263c">Block 2</text>
+          <text x="280" y="218" text-anchor="middle" font-family="Space Grotesk" font-weight="600" font-size="12.5" fill="#14263c">Block 3</text>
+          <text x="390" y="218" text-anchor="middle" font-family="Space Grotesk" font-weight="600" font-size="12.5" fill="#14263c">Block 4</text>
+          <text x="500" y="218" text-anchor="middle" font-family="Space Grotesk" font-weight="600" font-size="12.5" fill="#14263c">Block 5</text>
+
+          <text x="60" y="238" text-anchor="middle" font-family="IBM Plex Mono" font-size="10" fill="#4a5c72">conv1_1</text>
+          <text x="170" y="238" text-anchor="middle" font-family="IBM Plex Mono" font-size="10" fill="#4a5c72">conv2_1</text>
+          <text x="280" y="238" text-anchor="middle" font-family="IBM Plex Mono" font-size="10" fill="#4a5c72">conv3_1</text>
+          <text x="390" y="238" text-anchor="middle" font-family="IBM Plex Mono" font-size="10" fill="#4a5c72">conv4_1</text>
+          <text x="500" y="238" text-anchor="middle" font-family="IBM Plex Mono" font-size="10" fill="#4a5c72">conv5_1</text>
+        </svg>
+        <div class="legend" style="justify-content:center;">
+          <span><i class="swatch" style="background:#2c8380; border-radius:50%;"></i>Spatial resolution — actual pixel size at each style layer</span>
+          <span><i class="swatch" style="background:#b5722f; border-radius:50%;"></i>Semantic abstraction — illustrative, not a measured quantity</span>
+        </div>
+        <p class="chart-caption">Every style layer sits where the two curves cross a different trade-off point: <i>conv1_1</i> is still at full 224px resolution (fine brushwork, almost no abstraction) while <i>conv5_1</i> is down to 14px (broad composition, heavy abstraction). Together the five give the loss a texture description that spans the whole range.</p>
+      </div>
+
+      <div class="callout-note">
+        <b>Why conv4_2, not conv4_1?</b> Both sit at the same depth and the same 28×28 resolution — so why not reuse the layer already computing the style loss? Because content loss (match raw activations) and style loss (match Gram statistics) are two different objectives. Pointing both at the exact same tensor makes their gradients fight over identical numbers. Using the very next conv layer keeps essentially the same abstraction level while giving each loss its own, uncontested activations to push around.
+      </div>
+    </div>
+
+    <div class="why-block">
+      <h3>The Gram matrix: turning a feature map into a texture signature</h3>
+      <p class="body-text">A feature map still has a <i>where</i> — it's a grid, one activation per pixel position. The Gram matrix throws that away on purpose. For every pair of channels, it asks one question: <b>across the whole map, how often do these two channels fire together?</b> That single number, repeated for every channel pair, is a description of texture — brush strokes, colour combinations, repeating patterns — with no memory of exactly where anything was.</p>
+
+      <div class="gram-figure">
+        <p class="mat-label" style="margin-bottom:16px;">A toy example: 3 channels, each a 2×2 feature map</p>
+        <div class="gram-row">
+          <div class="fm-block">
+            <div class="fm-name">channel A</div>
+            <div class="fm-grid">
+              <div class="fm-cell" style="background:#1c5654;">1</div>
+              <div class="fm-cell" style="background:#c9dfde; color:#14263c;">0</div>
+              <div class="fm-cell" style="background:#1c5654;">1</div>
+              <div class="fm-cell" style="background:#c9dfde; color:#14263c;">0</div>
+            </div>
+          </div>
+          <div class="fm-block">
+            <div class="fm-name">channel B</div>
+            <div class="fm-grid">
+              <div class="fm-cell" style="background:#f3e3d0; color:#14263c;">0</div>
+              <div class="fm-cell" style="background:#7c4d1c;">2</div>
+              <div class="fm-cell" style="background:#f3e3d0; color:#14263c;">0</div>
+              <div class="fm-cell" style="background:#7c4d1c;">2</div>
+            </div>
+          </div>
+          <div class="fm-block">
+            <div class="fm-name">channel C</div>
+            <div class="fm-grid">
+              <div class="fm-cell" style="background:#4a5c72;">1</div>
+              <div class="fm-cell" style="background:#4a5c72;">1</div>
+              <div class="fm-cell" style="background:#e7eaee; color:#14263c;">0</div>
+              <div class="fm-cell" style="background:#e7eaee; color:#14263c;">0</div>
+            </div>
+          </div>
+        </div>
+
+        <div style="text-align:center; margin:18px 0 6px;" class="arrow-lbl">flatten each channel row-major, stack into F (3 channels × 4 positions)</div>
+        <div style="display:flex; justify-content:center;">
+          <table class="mat-table">
+            <tr>
+              <td style="background:#1c5654; color:#fff;">1</td><td style="background:#c9dfde;">0</td><td style="background:#1c5654; color:#fff;">1</td><td style="background:#c9dfde;">0</td>
+            </tr>
+            <tr>
+              <td style="background:#f3e3d0;">0</td><td style="background:#7c4d1c; color:#fff;">2</td><td style="background:#f3e3d0;">0</td><td style="background:#7c4d1c; color:#fff;">2</td>
+            </tr>
+            <tr>
+              <td style="background:#4a5c72; color:#fff;">1</td><td style="background:#4a5c72; color:#fff;">1</td><td style="background:#e7eaee;">0</td><td style="background:#e7eaee;">0</td>
+            </tr>
+          </table>
+        </div>
+
+        <div style="text-align:center; margin:18px 0 6px;" class="arrow-lbl">G = F · Fᵗ &nbsp;→&nbsp; a 3×3 matrix of channel-pair co-occurrence</div>
+        <div style="display:flex; justify-content:center;">
+          <table class="mat-table gram">
+            <tr><td style="background:#7d9ab5;">0.167</td><td style="background:#eef3f8; color:#14263c;">0</td><td style="background:#c3d3e2; color:#14263c;">0.083</td></tr>
+            <tr><td style="background:#eef3f8; color:#14263c;">0</td><td style="background:#14263c;">0.667</td><td style="background:#7d9ab5;">0.167</td></tr>
+            <tr><td style="background:#c3d3e2; color:#14263c;">0.083</td><td style="background:#7d9ab5;">0.167</td><td style="background:#7d9ab5;">0.167</td></tr>
+          </table>
+        </div>
+        <p class="chart-caption" style="text-align:center; margin:14px auto 0;">
+          Read <b>G[A,B]=0</b> as: A and B <i>never</i> fire at the same position — they're mutually exclusive here.
+          Read <b>G[B,C]=2</b> (0.167 normalized) as: B and C co-occur moderately.
+          <b>G[B,B]=8</b> (0.667) is just B's own total energy. None of this mentions <i>where</i> A, B or C fired — only how often they fired <i>together</i>.
+        </p>
+      </div>
+
+      <div class="shift-figure">
+        <p class="mat-label" style="margin-bottom:14px;">Why this makes the loss position-invariant</p>
+        <div class="shift-row">
+          <div class="shift-pair">
+            <div class="fm-name">channel A</div>
+            <div class="strip">
+              <div class="fm-cell" style="background:#1c5654;">1</div><div class="fm-cell" style="background:#c9dfde; color:#14263c;">0</div><div class="fm-cell" style="background:#3ea19d;">3</div><div class="fm-cell" style="background:#c9dfde; color:#14263c;">0</div>
+            </div>
+            <div class="fm-name">channel B</div>
+            <div class="strip">
+              <div class="fm-cell" style="background:#f3e3d0; color:#14263c;">0</div><div class="fm-cell" style="background:#a9772f;">2</div><div class="fm-cell" style="background:#f3e3d0; color:#14263c;">0</div><div class="fm-cell" style="background:#7c4d1c;">4</div>
+            </div>
+            <div class="arrow-lbl">original positions</div>
+          </div>
+          <div class="arrow-lbl" style="font-size:20px; color:var(--ink-soft);">→ shift both by 1 →</div>
+          <div class="shift-pair">
+            <div class="fm-name">channel A</div>
+            <div class="strip">
+              <div class="fm-cell" style="background:#c9dfde; color:#14263c;">0</div><div class="fm-cell" style="background:#1c5654;">1</div><div class="fm-cell" style="background:#c9dfde; color:#14263c;">0</div><div class="fm-cell" style="background:#3ea19d;">3</div>
+            </div>
+            <div class="fm-name">channel B</div>
+            <div class="strip">
+              <div class="fm-cell" style="background:#7c4d1c;">4</div><div class="fm-cell" style="background:#f3e3d0; color:#14263c;">0</div><div class="fm-cell" style="background:#a9772f;">2</div><div class="fm-cell" style="background:#f3e3d0; color:#14263c;">0</div>
+            </div>
+            <div class="arrow-lbl">same texture, shifted</div>
+          </div>
+        </div>
+        <p class="chart-caption" style="margin-top:14px;">
+          Compute G for both: <b>G = [[10, 0], [0, 20]]</b> — identical, to the decimal, before and after the shift. A per-pixel loss (like the content loss) would see this shift as a big mismatch. The Gram matrix doesn't even notice — which is exactly the property "style" needs, and "content" (which does care where things are) deliberately avoids.
+        </p>
+      </div>
+
+      <div class="callout-note">
+        <b>One more detail worth noticing in the fixed code:</b> the Gram matrix is divided by <code>c*h*w</code>. conv1_1 has 64 channels at 224×224; conv5_1 has 512 channels at 14×14 — wildly different totals. Without normalizing, the deepest layers would dominate the style loss purely by having larger raw sums, regardless of <code>style_weight</code>. Dividing by the element count puts all five layers back on a comparable footing.
+      </div>
+    </div>
+  </section>
+
+  <section class="decision">
+    <h2 style="grid-column:1/-1;">Which strategy should <i>you</i> use?</h2>
+    <p class="section-note" style="grid-column:1/-1;">Two questions decide it. Answer both.</p>
+
+    <div class="q-card">
+      <div class="q">How much labeled data do you have for the new task?</div>
+      <div class="opt-row" data-q="size">
+        <button class="opt active" data-v="small">Small (hundreds–low thousands)</button>
+        <button class="opt" data-v="large">Large (tens of thousands+)</button>
+      </div>
+    </div>
+    <div class="q-card">
+      <div class="q">How similar is it to ImageNet-style natural photos?</div>
+      <div class="opt-row" data-q="domain">
+        <button class="opt active" data-v="similar">Similar (everyday objects, animals, scenes)</button>
+        <button class="opt" data-v="different">Very different (X-rays, satellite, microscopy…)</button>
+      </div>
+    </div>
+
+    <div class="verdict" id="verdict"></div>
+  </section>
+
+  <footer>
+    Built as a companion to the CNN Teaching Workbook (Module 13 — Transfer Learning) and the neural style transfer script for 22AM301, Unit 2. Layer boundaries and the style/content split follow Gatys, Ecker &amp; Bethge, <i>"A Neural Algorithm of Artistic Style"</i> (2015), and the VGG19 architecture of Simonyan &amp; Zisserman (2014).
+  </footer>
+
+</div>
+
+<script>
+/* ======================= DATA ======================= */
+// VGG19 .features indices, mirroring the pasted PyTorch style-transfer script.
+const LAYERS = [
+  {idx:0,  name:'conv1_1', block:1, type:'conv', style:true},
+  {idx:2,  name:'conv1_2', block:1, type:'conv'},
+  {idx:4,  name:'pool1',   block:1, type:'pool'},
+  {idx:5,  name:'conv2_1', block:2, type:'conv', style:true},
+  {idx:7,  name:'conv2_2', block:2, type:'conv'},
+  {idx:9,  name:'pool2',   block:2, type:'pool'},
+  {idx:10, name:'conv3_1', block:3, type:'conv', style:true},
+  {idx:12, name:'conv3_2', block:3, type:'conv'},
+  {idx:14, name:'conv3_3', block:3, type:'conv'},
+  {idx:16, name:'conv3_4', block:3, type:'conv'},
+  {idx:18, name:'pool3',   block:3, type:'pool'},
+  {idx:19, name:'conv4_1', block:4, type:'conv', style:true},
+  {idx:21, name:'conv4_2', block:4, type:'conv', content:true},
+  {idx:23, name:'conv4_3', block:4, type:'conv'},
+  {idx:25, name:'conv4_4', block:4, type:'conv'},
+  {idx:27, name:'pool4',   block:4, type:'pool'},
+  {idx:28, name:'conv5_1', block:5, type:'conv', style:true},
+  {idx:30, name:'conv5_2', block:5, type:'conv'},
+  {idx:32, name:'conv5_3', block:5, type:'conv'},
+  {idx:34, name:'conv5_4', block:5, type:'conv'},
+  {idx:36, name:'pool5',   block:5, type:'pool'},
+];
+
+const BLOCK_INFO = {
+  1: {ch:64,  title:'Block 1', desc:"Edges, colour blobs, simple oriented gradients — almost identical to the handcrafted Sobel/Gabor filters from Module 4. The most generic, most reusable layers in the whole network."},
+  2: {ch:128, title:'Block 2', desc:"Corners and simple textures — the small building blocks that combine into patterns. Still almost entirely task-independent."},
+  3: {ch:256, title:'Block 3', desc:"Repeating textures — fur, brick, fabric weave, foliage. Useful for almost any natural-image task, but starting to specialise."},
+  4: {ch:512, title:'Block 4', desc:"Object parts — wheels, eyes, window frames, petals. conv4_2 is the standard 'content' layer: abstract enough to ignore exact pixels, concrete enough to keep spatial layout."},
+  5: {ch:512, title:'Block 5', desc:"Whole-object, scene-level semantics — 'this is a dog', 'this is a car'. The most task-specific layers, and the usual cutoff point for feature extraction."},
+};
+
+const ROLE_TEXT = {
+  frozen: {tag:'Frozen', cls:'role-frozen', explain:'Weights are locked. Gradients never reach this layer — it stays exactly as ImageNet trained it.'},
+  trainable: {tag:'Trainable', cls:'role-trainable', explain:'Weights update this run. Backprop reaches this layer and adjusts it toward the new task.'},
+  style: {tag:'Style layer', cls:'role-style', explain:"Used in the style-transfer script's Gram-matrix loss — captures texture statistics at this scale."},
+  content: {tag:'Content layer', cls:'role-content', explain:"Used as the content-loss layer (conv4_2) — captures object structure while ignoring exact brushwork."},
+};
+
+/* ======================= STATE ======================= */
+let mode = 'extract';          // 'extract' | 'finetune' | 'style'
+let unfreezeFrom = 'block5';   // 'block5' | 'block4' | 'all'
+let selectedIdx = null;
+let qSize = 'small';
+let qDomain = 'similar';
+
+/* ======================= HELPERS ======================= */
+function roleForLayer(layer){
+  if (mode === 'style'){
+    if (layer.style) return 'style';
+    if (layer.content) return 'content';
+    return null; // neutral
+  }
+  if (mode === 'extract'){
+    return layer.type === 'conv' ? 'frozen' : null;
+  }
+  // finetune
+  if (layer.type !== 'conv') return null;
+  if (unfreezeFrom === 'all') return 'trainable';
+  if (unfreezeFrom === 'block4') return layer.block >= 4 ? 'trainable' : 'frozen';
+  return layer.block >= 5 ? 'trainable' : 'frozen'; // block5 only
+}
+
+function escapeHtml(s){
+  return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+}
+
+/* ======================= RENDER: PIPELINE ======================= */
+function renderPipeline(){
+  const container = document.getElementById('pipeline');
+  container.innerHTML = '';
+
+  [1,2,3,4,5].forEach(b => {
+    const info = BLOCK_INFO[b];
+    const row = document.createElement('div');
+    row.className = 'block-row';
+
+    const label = document.createElement('div');
+    label.className = 'block-label';
+    label.innerHTML = `<div class="name">${info.title}</div><div class="ch">${info.ch} channels</div>`;
+
+    const chipRow = document.createElement('div');
+    chipRow.className = 'chip-row';
+
+    LAYERS.filter(l => l.block === b).forEach(layer => {
+      const chip = document.createElement('div');
+      const role = roleForLayer(layer);
+      chip.className = 'chip' + (layer.type === 'pool' ? ' pool' : '') + (role ? ' role-'+role : '');
+      if (layer.idx === selectedIdx) chip.classList.add('selected');
+      chip.innerHTML = `<span class="idx">${layer.idx}</span>${layer.name}`;
+      if (layer.type === 'conv'){
+        chip.addEventListener('click', () => { selectedIdx = layer.idx; renderAll(); });
+      }
+      chipRow.appendChild(chip);
+    });
+
+    row.appendChild(label);
+    row.appendChild(chipRow);
+    container.appendChild(row);
+  });
+
+  // Head row — only meaningful for extract/finetune
+  if (mode !== 'style'){
+    const headRow = document.createElement('div');
+    headRow.className = 'block-row head-row';
+    const label = document.createElement('div');
+    label.className = 'block-label';
+    label.innerHTML = `<div class="name">New head</div><div class="ch">your task</div>`;
+    const chipRow = document.createElement('div');
+    chipRow.className = 'chip-row';
+    ['GlobalAvgPool','Dense(256)','Dense(n_classes)'].forEach(n => {
+      const chip = document.createElement('div');
+      chip.className = 'chip role-trainable';
+      chip.style.cursor = 'default';
+      chip.textContent = n;
+      chipRow.appendChild(chip);
+    });
+    headRow.appendChild(label);
+    headRow.appendChild(chipRow);
+    container.appendChild(headRow);
+  }
+}
+
+/* ======================= RENDER: LEGEND ======================= */
+function renderLegend(){
+  const el = document.getElementById('legend');
+  let items = [];
+  if (mode === 'style'){
+    items = [
+      ['style-soft','Style layer (texture, one per block)', 'var(--teal)'],
+      ['content-soft','Content layer (conv4_2, object structure)', 'var(--copper)'],
+    ];
+    el.innerHTML = `
+      <span><i class="swatch" style="background:var(--teal-soft); border:1px solid var(--teal);"></i>Style layer — texture, one per block</span>
+      <span><i class="swatch" style="background:var(--copper-soft); border:1px solid var(--copper);"></i>Content layer — conv4_2, object structure</span>
+      <span><i class="swatch" style="background:var(--paper); border:1px solid var(--line);"></i>Not used by this loss</span>
+    `;
+  } else {
+    el.innerHTML = `
+      <span><i class="swatch" style="background:var(--slate-soft); border:1px solid var(--line);"></i>Frozen — weights locked</span>
+      <span><i class="swatch" style="background:var(--green-soft); border:1px solid var(--green);"></i>Trainable — weights update</span>
+      <span><i class="swatch" style="background:repeating-linear-gradient(45deg, var(--slate-soft), var(--slate-soft) 2px, var(--paper) 2px, var(--paper) 4px); border:1px dashed var(--line);"></i>Pooling (no weights)</span>
+    `;
+  }
+}
+
+/* ======================= RENDER: MODE DESCRIPTION ======================= */
+function renderModeDesc(){
+  const el = document.getElementById('modeDesc');
+  if (mode === 'extract'){
+    el.innerHTML = `<b>All 16 convolutional layers stay frozen.</b> You add a brand-new head — pooling plus one or two Dense layers — and only that head ever sees a gradient. Best when your dataset is small and your images look broadly like natural photos.`;
+  } else if (mode === 'finetune'){
+    el.innerHTML = `<b>Early layers stay frozen; late layers reopen.</b> Use the dropdown to choose how deep the unfreezing goes. Always paired with a much lower learning rate than training from scratch — you're nudging good weights, not replacing them.`;
+  } else {
+    el.innerHTML = `<b>This isn't a third strategy — it's the proof behind the other two.</b> The style-transfer script from earlier optimizes pixels using five texture (style) layers and one structure (content) layer. That five distinct layers encode five distinct things is exactly why freezing-early / adapting-late makes sense at all. <button class="anchor-link" onclick="document.getElementById('why-layers').scrollIntoView({behavior:'smooth'})">See why these exact six layers, and how the Gram matrix works ↓</button>`;
+  }
+  document.getElementById('finetuneControls').style.display = (mode === 'finetune') ? 'flex' : 'none';
+}
+
+/* ======================= RENDER: DETAIL PANEL ======================= */
+function renderDetail(){
+  const el = document.getElementById('detailPanel');
+  if (selectedIdx === null){
+    el.className = 'detail-panel empty';
+    el.textContent = 'Click any conv layer above to see what it typically detects, and whether it\u2019s frozen or trainable under the current strategy.';
+    return;
+  }
+  const layer = LAYERS.find(l => l.idx === selectedIdx);
+  const info = BLOCK_INFO[layer.block];
+  const role = roleForLayer(layer);
+
+  let tags = '';
+  if (role){
+    const r = ROLE_TEXT[role];
+    tags += `<span class="dtag" style="background:var(--${role==='style'?'teal':role==='content'?'copper':role==='trainable'?'green':'slate'}-soft); color:var(--ink);">${r.tag}</span>`;
+  }
+  if (layer.style && mode !== 'style') tags += `<span class="dtag" style="background:var(--teal-soft); color:#1c5654;">Also a style layer</span>`;
+  if (layer.content && mode !== 'style') tags += `<span class="dtag" style="background:var(--copper-soft); color:#7c4d1c;">Also the content layer</span>`;
+
+  el.className = 'detail-panel';
+  el.innerHTML = `
+    <div class="detail-head">
+      <span class="lname">${layer.name}</span>
+      <span class="lidx">vgg.features[${layer.idx}] · ${info.title} · ${info.ch} channels</span>
+    </div>
+    <div class="detail-tags">${tags}</div>
+    <div class="desc">${info.desc}${role ? ' <br><br>' + ROLE_TEXT[role].explain : ''}</div>
+  `;
+}
+
+/* ======================= RENDER: CODE ======================= */
+function highlight(code){
+  const escaped = escapeHtml(code);
+  // Single-pass tokenizer: matching comments/strings/keywords together avoids
+  // a later regex re-matching quote characters inside HTML this function just inserted.
+  const pattern = /(#.*)|('[^']*'|"[^"]*")|\b(from|import|for|in|if|True|False|None)\b/g;
+  return escaped.replace(pattern, (match, comment, str, kw) => {
+    if (comment) return '<span class="tok-c">' + comment + '</span>';
+    if (str) return '<span class="tok-s">' + str + '</span>';
+    if (kw) return '<span class="tok-k">' + kw + '</span>';
+    return match;
+  });
+}
+
+function codeExtract(){
+  return `from tensorflow.keras.applications import VGG19
+from tensorflow.keras import layers, models
+
+base = VGG19(weights='imagenet', include_top=False, input_shape=(224,224,3))
+base.trainable = False   # ALL 16 conv layers frozen — see the diagram above
+
+model = models.Sequential([
+    base,
+    layers.GlobalAveragePooling2D(),
+    layers.Dense(256, activation='relu'),
+    layers.Dense(num_classes, activation='softmax'),
+])
+
+model.compile(optimizer='adam',
+              loss='sparse_categorical_crossentropy',
+              metrics=['accuracy'])
+
+# only the head's weights receive gradients:
+print(f"Trainable params: {sum(w.numpy().size for w in model.trainable_weights):,}")
+model.fit(X_train, y_train, epochs=10, validation_split=0.1)`;
+}
+
+function codeFinetune(){
+  const labelMap = {block5:'block5_conv1', block4:'block4_conv1', all:null};
+  const cutName = labelMap[unfreezeFrom];
+  const cutLine = cutName
+    ? `unfreeze_from = '${cutName}'   # everything before this name stays frozen`
+    : `unfreeze_from = None   # None = unfreeze everything (full fine-tune)`;
+  const loopBody = cutName
+    ? `hit = False
+for layer in base.layers:
+    if layer.name == unfreeze_from:
+        hit = True
+    layer.trainable = hit`
+    : `for layer in base.layers:
+    layer.trainable = True`;
+
+  return `from tensorflow.keras.applications import VGG19
+from tensorflow.keras import layers, models
+import tensorflow as tf
+
+base = VGG19(weights='imagenet', include_top=False, input_shape=(224,224,3))
+base.trainable = True
+${cutLine}
+${loopBody}
+
+model = models.Sequential([
+    base,
+    layers.GlobalAveragePooling2D(),
+    layers.Dense(256, activation='relu'),
+    layers.Dense(num_classes, activation='softmax'),
+])
+
+# LOWER learning rate than training from scratch — protect the pretrained weights
+model.compile(optimizer=tf.keras.optimizers.Adam(1e-5),
+              loss='sparse_categorical_crossentropy',
+              metrics=['accuracy'])
+
+print(f"Trainable params: {sum(w.numpy().size for w in model.trainable_weights):,}")
+model.fit(X_train, y_train, epochs=10, validation_split=0.1)`;
+}
+
+function codeStyle(){
+  return `# Why the split works — condensed from the full style-transfer script.
+# Five *style* layers (one per block) feed a Gram-matrix loss; ONE
+# *content* layer (conv4_2) feeds a plain MSE loss. Two different
+# losses, reading two different depths, optimizing the same image.
+
+style_layers   = ['0', '5', '10', '19', '28']   # conv1_1 .. conv5_1
+content_layer  = ['21']                          # conv4_2
+
+def extract_features(x):
+    features = {}
+    for name, layer in vgg._modules.items():
+        x = layer(x)
+        if name in style_layers:
+            features[f"style_{name}"] = x
+        if name == content_layer[0]:
+            features["content"] = x
+    return features
+
+def gram_matrix(tensor):
+    b, c, h, w = tensor.size()
+    F = tensor.view(c, h * w)
+    G = torch.mm(F, F.t())
+    return G / (c * h * w)   # normalized, per Gatys et al.
+
+# content_loss compares raw activations (structure).
+# style_loss compares Gram matrices (texture statistics) — at 5 scales.`;
+}
+
+function renderCode(){
+  const labelEl = document.getElementById('codeLabel');
+  const codeEl = document.getElementById('codeBlock');
+  let code;
+  if (mode === 'extract'){ labelEl.textContent = 'feature_extraction.py'; code = codeExtract(); }
+  else if (mode === 'finetune'){ labelEl.textContent = 'fine_tuning.py'; code = codeFinetune(); }
+  else { labelEl.textContent = 'style_transfer_excerpt.py'; code = codeStyle(); }
+  codeEl.innerHTML = highlight(code);
+  codeEl.dataset.raw = code;
+}
+
+/* ======================= RENDER: DECISION HELPER ======================= */
+function renderVerdict(){
+  const el = document.getElementById('verdict');
+  let strategy, why, m;
+  if (qSize === 'small' && qDomain === 'similar'){
+    strategy = 'Feature extraction'; m = 'extract';
+    why = "Small data + a familiar domain means the pretrained features already fit well — training anything beyond a small head risks overfitting fast.";
+  } else if (qSize === 'small' && qDomain === 'different'){
+    strategy = 'Fine-tuning — unfreeze only the late layers'; m = 'finetune';
+    why = "The domain gap means block 4–5's task-specific features (object parts, semantics) need to adapt, but there still isn't enough data to safely retrain the whole network.";
+  } else if (qSize === 'large' && qDomain === 'similar'){
+    strategy = 'Fine-tuning — unfreeze most or all layers'; m = 'finetune';
+    why = "Plenty of data protects against overfitting even while updating most of the network, and a similar domain means the pretrained starting point is still a real head start.";
+  } else {
+    strategy = 'Fine-tune everything (low learning rate)'; m = 'finetune';
+    why = "A large, very different dataset can afford to reshape the whole network — pretrained weights are mainly a fast, stable initialization here, not a fixed representation.";
+  }
+  el.innerHTML = `<div class="label">Recommended strategy</div><div class="strategy">${strategy}</div><div class="why">${why}</div>`;
+}
+
+/* ======================= MASTER RENDER ======================= */
+function renderAll(){
+  renderPipeline();
+  renderLegend();
+  renderModeDesc();
+  renderDetail();
+  renderCode();
+}
+
+/* ======================= EVENTS ======================= */
+document.querySelectorAll('.tab').forEach(btn => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('.tab').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    mode = btn.dataset.mode;
+    renderAll();
+  });
+});
+
+document.getElementById('unfreezeSelect').addEventListener('change', (e) => {
+  unfreezeFrom = e.target.value;
+  renderAll();
+});
+
+document.getElementById('copyBtn').addEventListener('click', () => {
+  const raw = document.getElementById('codeBlock').dataset.raw || '';
+  navigator.clipboard.writeText(raw).then(() => {
+    const btn = document.getElementById('copyBtn');
+    const old = btn.textContent;
+    btn.textContent = 'Copied';
+    setTimeout(() => btn.textContent = old, 1200);
+  }).catch(() => {});
+});
+
+document.querySelectorAll('.opt-row').forEach(row => {
+  row.addEventListener('click', (e) => {
+    const btn = e.target.closest('.opt');
+    if (!btn) return;
+    [...row.children].forEach(c => c.classList.remove('active'));
+    btn.classList.add('active');
+    const q = row.dataset.q;
+    if (q === 'size') qSize = btn.dataset.v;
+    if (q === 'domain') qDomain = btn.dataset.v;
+    renderVerdict();
+  });
+});
+
+/* ======================= INIT ======================= */
+renderAll();
+renderVerdict();
+</script>
+</body>
+</html>

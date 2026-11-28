@@ -1,0 +1,398 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>VAE Probability & Latent Space Laboratory</title>
+<style>
+:root{--bg:#0b1020;--panel:#121a2e;--panel2:#18233b;--ink:#edf3ff;--muted:#9eacc8;--line:#2a3857;--cyan:#55d6e8;--violet:#a78bfa;--pink:#fb83b5;--green:#6ee7b7;--amber:#fbbf65;--red:#fb7185}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(circle at 10% 0%,#172746 0,#0b1020 38%);color:var(--ink);font:15px/1.55 Inter,ui-sans-serif,system-ui,-apple-system,Segoe UI,Arial}
+header{padding:34px 20px 24px;max-width:1200px;margin:auto}h1{font-size:clamp(2rem,5vw,3.5rem);line-height:1.05;margin:10px 0 14px;letter-spacing:-.04em}h2{font-size:1.45rem;margin:0 0 8px}h3{font-size:1.03rem;margin:0 0 8px}.eyebrow{color:var(--cyan);font-weight:800;text-transform:uppercase;letter-spacing:.14em;font-size:.75rem}.lead{color:#c5d1e8;max-width:850px;font-size:1.06rem}.pill{display:inline-block;padding:5px 10px;border:1px solid var(--line);border-radius:99px;color:var(--muted);font-size:.78rem;margin:3px}
+main{max-width:1200px;margin:auto;padding:0 20px 60px}.section{margin:22px 0 28px}.panel{background:linear-gradient(145deg,rgba(22,32,54,.97),rgba(16,24,42,.97));border:1px solid var(--line);border-radius:20px;padding:20px;box-shadow:0 16px 40px #0003}.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}.grid3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}.wide{grid-column:1/-1}.muted{color:var(--muted)}.small{font-size:.85rem;color:var(--muted)}.formula{background:#0b1325;border:1px solid #263756;border-radius:13px;padding:13px 15px;font-family:Georgia,serif;font-size:1.08rem;overflow:auto}.callout{border-left:3px solid var(--cyan);padding:10px 13px;background:#55d6e810;border-radius:0 12px 12px 0;color:#d7e8f7}.controls{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.control{background:#0d1629;border:1px solid var(--line);border-radius:13px;padding:12px}.control label{display:flex;justify-content:space-between;gap:10px;font-size:.9rem;color:#cbd7ed;margin-bottom:8px}input[type=range]{width:100%;accent-color:var(--cyan)}input[type=number]{width:90px;background:#0b1325;color:var(--ink);border:1px solid var(--line);border-radius:8px;padding:6px}button{background:linear-gradient(120deg,#247b91,#6553b7);border:0;color:white;padding:10px 14px;border-radius:10px;font-weight:700;cursor:pointer;margin:4px 5px 4px 0}button.secondary{background:#202d49;border:1px solid #3a4b70}button:hover{filter:brightness(1.14)}canvas{width:100%;height:auto;background:#091326;border:1px solid #293957;border-radius:14px;display:block}.digit-row{display:grid;grid-template-columns:repeat(10,1fr);gap:7px}.digit{background:#0c1528;border:1px solid var(--line);padding:8px 4px;border-radius:12px;text-align:center;cursor:pointer}.digit.active{border:2px solid var(--cyan);background:#153047}.digit canvas{width:100%;border:0;background:#050a14}.digit strong{display:block;margin-top:3px}.metric{background:#0c1528;border:1px solid var(--line);border-radius:12px;padding:12px}.metric b{display:block;font-size:1.3rem;color:var(--cyan)}.legend{display:flex;flex-wrap:wrap;gap:12px;font-size:.82rem;color:var(--muted)}.dot{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:5px}.tablewrap{overflow:auto}table{border-collapse:collapse;width:100%;min-width:520px;font-size:.9rem}td,th{padding:9px 10px;border-bottom:1px solid var(--line);text-align:right}td:first-child,th:first-child{text-align:left}th{color:#b8c7e2;font-weight:700}.steps{display:grid;grid-template-columns:repeat(5,1fr);gap:8px}.step{background:#0d1629;border:1px solid var(--line);border-radius:12px;padding:12px}.step b{color:var(--cyan);display:block;margin-bottom:5px}.bar{height:9px;background:#263653;border-radius:9px;overflow:hidden}.bar span{display:block;height:100%;background:linear-gradient(90deg,var(--cyan),var(--violet))}.footer{text-align:center;color:var(--muted);padding:25px}.tag{font-size:.75rem;color:var(--amber);font-weight:700}.hidden{display:none}
+@media(max-width:760px){.grid,.grid3{grid-template-columns:1fr}.digit-row{grid-template-columns:repeat(5,1fr)}.steps{grid-template-columns:1fr 1fr}.controls{grid-template-columns:1fr}header{padding-top:25px}.panel{padding:15px}}
+</style>
+</head>
+<body>
+<header>
+ <div class="eyebrow">Interactive teaching resource · 10-image experiment</div>
+ <h1>VAE Probability &<br>Latent Space Laboratory</h1>
+ <p class="lead">Follow an image through an encoder, understand what <b>q(z | x)</b> actually means, sample latent vectors, inspect Gaussian PDFs, calculate KL divergence, and see how a decoder maps vectors back to pixels.</p>
+ <span class="pill">No installation</span><span class="pill">Works offline</span><span class="pill">Interactive graphs</span><span class="pill">2D latent space</span>
+</header>
+<main>
+<section class="section panel">
+ <h2>0 · The big picture</h2>
+ <p class="muted">A VAE is a neural network. The encoder does not output a class label or a finished image representation. It outputs the parameters of a probability distribution for each input image.</p>
+ <div class="steps">
+  <div class="step"><b>1 · Input</b>Image pixels x</div><div class="step"><b>2 · Encode</b>Compute μ and log σ²</div><div class="step"><b>3 · Sample</b>z = μ + σ ⊙ ε</div><div class="step"><b>4 · Decode</b>Map z to pixel values</div><div class="step"><b>5 · Learn</b>Reconstruction + KL</div>
+ </div>
+ <p class="callout" style="margin-top:14px"><b>Key distinction:</b> q(z | x) is not a mysterious operation that acts on the image. The encoder is a function. It reads x and calculates μ(x) and σ(x). Those numbers define a Gaussian distribution. We call that image-conditioned distribution q(z | x).</p>
+</section>
+
+<section class="section panel">
+ <h2>1 · Choose one of the ten input images</h2>
+ <p class="muted">These are illustrative handwritten-digit thumbnails. Select a digit to load its example encoder outputs. The values are teaching examples, not outputs from a trained MNIST model.</p>
+ <div class="digit-row" id="digits"></div>
+ <div class="grid" style="margin-top:16px">
+  <div class="metric"><span class="small">Selected input</span><b id="selectedDigit">Digit 0</b><span class="small">A 28 × 28 image has 784 pixel values.</span></div>
+  <div class="metric"><span class="small">What the computer receives</span><b>x ∈ R⁷⁸⁴</b><span class="small">A vector of pixel intensities, not the human concept “zero”.</span></div>
+ </div>
+</section>
+
+
+<section class="section panel">
+ <h2>1A · VAE architecture: where every operation happens</h2>
+ <p class="muted">This is the full neural-network route for one image. The encoder has two output heads; the sampling operation sits between encoder and decoder; the decoder maps the sampled vector back to pixels. The KL term branches from the encoder distribution parameters, while reconstruction loss compares the input and output images.</p>
+ <div class="formula">Input x → Encoder → (μ, log σ²) → Reparameterize → z → Decoder → x̂</div>
+ <canvas id="architectureCanvas" width="1100" height="430" style="margin-top:12px"></canvas>
+ <div class="legend" style="margin-top:10px">
+  <span><i class="dot" style="background:#55d6e8"></i>Encoder / data flow</span>
+  <span><i class="dot" style="background:#a78bfa"></i>Distribution parameters</span>
+  <span><i class="dot" style="background:#fbbf65"></i>Sampling</span>
+  <span><i class="dot" style="background:#6ee7b7"></i>Decoder / reconstruction</span>
+  <span><i class="dot" style="background:#fb83b5"></i>Loss calculation</span>
+ </div>
+ <p class="callout" style="margin-top:12px"><b>Important:</b> KL divergence is calculated from μ and σ (the posterior distribution parameters), not from the sampled z. Reconstruction loss uses x and x̂. Both losses contribute to the training objective and update the encoder and decoder through backpropagation.</p>
+</section>
+
+<section class="section grid">
+ <div class="panel">
+  <h2>2 · Encoder: pixels become distribution parameters</h2>
+  <p class="muted">The encoder network processes x. Two output heads produce the mean and log variance. We show a 2D latent space so we can draw it.</p>
+  <div class="formula">h = Encoder(x)<br>μ = Wμ h + bμ<br>log σ² = Wv h + bv</div>
+  <p class="small">For the selected teaching example:</p>
+  <div class="grid3">
+   <div class="metric"><span class="small">μ₁</span><b id="mu1">0.20</b></div>
+   <div class="metric"><span class="small">μ₂</span><b id="mu2">-0.40</b></div>
+   <div class="metric"><span class="small">σ₁, σ₂</span><b id="sigmas">1.00, 0.80</b></div>
+  </div>
+  <p class="callout" style="margin-top:12px">“Conditioned on x” means the output parameters depend on this particular input. If we feed a different image, the encoder generally produces a different μ and σ.</p>
+ </div>
+ <div class="panel">
+  <h2>3 · What does q(z | x) mean?</h2>
+  <p class="muted">It is a probability distribution whose parameters came from the encoder for the selected x.</p>
+  <div class="formula">q(z | x) = N( μ(x), diag(σ²(x)) )</div>
+  <p>For a 2D example, this is a Gaussian cloud centered at μ. The spread along each axis is controlled by σ₁ and σ₂.</p>
+  <div class="metric"><span class="small">Plain-language translation</span><b style="font-size:1rem">“Given this image, these latent points are more or less plausible according to the encoder.”</b></div>
+  <p class="small">It does not mean z contains the image, carries a guaranteed digit label, or is permanently attached to that image. It means z was drawn from the posterior distribution calculated for that input.</p>
+ </div>
+</section>
+
+<section class="section panel">
+ <h2>4 · The 2D latent-space explorer</h2>
+ <p class="muted">Each colored ellipse is an illustrative posterior distribution for one image. The center is its mean. Wider ellipses mean greater uncertainty. The selected image is highlighted.</p>
+ <div class="legend" id="latentLegend"></div>
+ <canvas id="latentCanvas" width="900" height="520"></canvas>
+ <div class="controls" style="margin-top:12px">
+  <div class="control"><label>Selected image mean μ₁ <b id="mu1v">0.20</b></label><input id="mu1s" type="range" min="-2.5" max="2.5" step=".05" value=".2"></div>
+  <div class="control"><label>Selected image mean μ₂ <b id="mu2v">-0.40</b></label><input id="mu2s" type="range" min="-2.5" max="2.5" step=".05" value="-.4"></div>
+  <div class="control"><label>Spread σ₁ <b id="s1v">1.00</b></label><input id="s1s" type="range" min=".15" max="1.8" step=".05" value="1"></div>
+  <div class="control"><label>Spread σ₂ <b id="s2v">0.80</b></label><input id="s2s" type="range" min=".15" max="1.8" step=".05" value=".8"></div>
+ </div>
+ <p class="small">The 2D plot shows a diagonal-covariance Gaussian (axis-aligned ellipses). Real VAEs can also use more latent dimensions; these cannot all be visualized on a flat screen.</p>
+</section>
+
+
+<section class="section panel">
+ <h2>4A · Multi-sample laboratory: sample repeatedly from all ten images</h2>
+ <p class="muted">Each digit has its own posterior distribution q(z | xᵢ). Generate multiple z samples from every image and see where they land. A color identifies the source image; the large outlined circle is that image's posterior mean. Samples are random draws from the illustrative Gaussian parameters.</p>
+ <div class="controls">
+  <div class="control"><label>Samples per image <b id="sampleCountV">12</b></label><input id="sampleCount" type="range" min="1" max="100" step="1" value="12"></div>
+  <div class="control"><label>Display style <b id="sampleStyleV">Points + means</b></label><select id="sampleStyle" style="width:100%;background:#0b1325;color:var(--ink);border:1px solid var(--line);border-radius:8px;padding:8px"><option value="both">Points + means</option><option value="points">Only sampled points</option><option value="means">Only posterior means</option></select></div>
+ </div>
+ <button id="generateAllSamples">Generate samples for all 10 images</button><button class="secondary" id="clearAllSamples">Clear samples</button>
+ <div class="grid3" style="margin:12px 0">
+  <div class="metric"><span class="small">Images</span><b>10</b></div>
+  <div class="metric"><span class="small">Samples per image</span><b id="samplesPerImage">12</b></div>
+  <div class="metric"><span class="small">Total sampled vectors</span><b id="totalSamples">120</b></div>
+ </div>
+ <canvas id="allSamplesCanvas" width="1000" height="570"></canvas>
+ <div class="legend" id="allSamplesLegend" style="margin-top:10px"></div>
+ <p class="callout" style="margin-top:12px">Notice: samples from one image form a cloud around that image's mean, with spread controlled by σ₁ and σ₂. Different images may have overlapping clouds. This is allowed: a VAE is not a classifier, and its latent distributions are not required to form ten perfectly separated clusters.</p>
+</section>
+
+<section class="section grid">
+ <div class="panel">
+  <h2>5 · Sample one latent vector</h2>
+  <p class="muted">Draw independent standard-normal noise values ε₁ and ε₂. Then use the reparameterization trick.</p>
+  <div class="formula">z = μ + σ ⊙ ε<br>z₁ = μ₁ + σ₁ε₁<br>z₂ = μ₂ + σ₂ε₂</div>
+  <div class="controls" style="margin-top:12px">
+   <div class="control"><label>Noise ε₁ <b id="e1v">0.30</b></label><input id="e1" type="range" min="-3" max="3" step=".05" value=".3"></div>
+   <div class="control"><label>Noise ε₂ <b id="e2v">-0.50</b></label><input id="e2" type="range" min="-3" max="3" step=".05" value="-.5"></div>
+  </div>
+  <button id="sampleBtn">Draw fresh random noise</button><button class="secondary" id="zeroNoise">Set ε = (0, 0)</button>
+  <div class="grid3">
+   <div class="metric"><span class="small">z₁</span><b id="z1">0.50</b></div>
+   <div class="metric"><span class="small">z₂</span><b id="z2">-0.80</b></div>
+   <div class="metric"><span class="small">Sample</span><b id="zpair" style="font-size:1rem">(0.50, -0.80)</b></div>
+  </div>
+ </div>
+ <div class="panel">
+  <h2>6 · Same x, different samples</h2>
+  <p class="muted">The encoder outputs μ and σ once for this input. Repeated noise draws create different z vectors from the same q(z | x).</p>
+  <div class="tablewrap"><table><thead><tr><th>Noise ε</th><th>Sampled z</th></tr></thead><tbody id="sampleRows"></tbody></table></div>
+  <p class="callout">A sample is associated with the input because it was drawn from that input's posterior. It is not guaranteed to decode as the exact same digit. The training objective encourages good reconstruction.</p>
+ </div>
+</section>
+
+<section class="section panel">
+ <h2>7 · Probability distribution vs PDF: see the difference</h2>
+ <p class="muted">A probability distribution describes how probability is allocated. A probability density function (PDF) is the curve that gives density at each location. For a continuous variable, probability is an <b>area under the PDF</b>, not the height at one exact point.</p>
+ <div class="grid">
+  <div>
+   <h3>Interactive 1D Gaussian PDF</h3>
+   <div class="controls">
+    <div class="control"><label>Mean μ <b id="pdfMuV">0.0</b></label><input id="pdfMu" type="range" min="-3" max="3" step=".1" value="0"></div>
+    <div class="control"><label>Standard deviation σ <b id="pdfSigV">1.0</b></label><input id="pdfSig" type="range" min=".2" max="2" step=".1" value="1"></div>
+   </div>
+   <canvas id="pdfCanvas" width="760" height="360" style="margin-top:12px"></canvas>
+  </div>
+  <div>
+   <h3>Probability of an interval</h3>
+   <p>Choose an interval [a,b]. The shaded area under the curve is P(a ≤ Z ≤ b).</p>
+   <div class="controls">
+    <div class="control"><label>Lower bound a <b id="aV">-1.0</b></label><input id="a" type="range" min="-4" max="3" step=".1" value="-1"></div>
+    <div class="control"><label>Upper bound b <b id="bV">1.0</b></label><input id="b" type="range" min="-3" max="4" step=".1" value="1"></div>
+   </div>
+   <div class="metric" style="margin-top:12px"><span class="small">Shaded probability (approx.)</span><b id="probArea">0.6827</b><span class="small">This is area, not PDF height.</span></div>
+   <div class="metric" style="margin-top:10px"><span class="small">PDF height at x = μ</span><b id="pdfPeak">0.3989</b><span class="small">A density value; not a probability at one point.</span></div>
+   <p class="callout" style="margin-top:12px">For a continuous distribution, P(Z = exactly 0) = 0, even though the PDF may be tallest at zero. A narrow interval around zero can have positive probability.</p>
+  </div>
+ </div>
+ <div class="formula" style="margin-top:14px">Gaussian PDF:  f(z) = [1 / (σ√(2π))] exp(−(z−μ)² / (2σ²))</div>
+</section>
+
+<section class="section grid">
+ <div class="panel">
+  <h2>8 · PDF height is not probability</h2>
+  <p class="muted">Compare a point with an interval. The point has a density height. The interval has probability equal to area.</p>
+  <div class="grid3">
+   <div class="metric"><span class="small">At one exact point</span><b>0 probability</b></div>
+   <div class="metric"><span class="small">Across an interval</span><b>Area</b></div>
+   <div class="metric"><span class="small">Entire curve</span><b>Area = 1</b></div>
+  </div>
+  <p>For example, if Z is standard normal:</p>
+  <div class="formula">P(−1 ≤ Z ≤ 1) ≈ 0.6827</div>
+  <p>About 68.27% of the distribution lies between −1 and +1. The PDF height at zero is about 0.3989. These numbers mean different things.</p>
+ </div>
+ <div class="panel">
+  <h2>9 · Why does the VAE use a Gaussian?</h2>
+  <p>The VAE commonly chooses a simple prior:</p>
+  <div class="formula">p(z) = N(0, I)</div>
+  <p>The encoder predicts a Gaussian posterior for each image:</p>
+  <div class="formula">q(z | x) = N(μ(x), diag(σ²(x)))</div>
+  <p>Gaussian distributions are mathematically convenient, differentiable, easy to sample, and have a closed-form KL divergence against a standard normal prior.</p>
+  <p class="callout">The Gaussian is a modeling choice. The network learns its parameters from the image; it does not discover a PDF by looking at a histogram of pixels.</p>
+ </div>
+</section>
+
+<section class="section panel">
+ <h2>10 · Calculate KL divergence for the selected image</h2>
+ <p class="muted">Compare the image-conditioned posterior against the standard normal prior. For a diagonal 2D Gaussian:</p>
+ <div class="formula">KL = ½ Σⱼ [ μⱼ² + σⱼ² − 1 − ln(σⱼ²) ]</div>
+ <div class="grid3" style="margin-top:12px">
+  <div class="metric"><span class="small">Coordinate 1 KL</span><b id="kl1">0.0200</b></div>
+  <div class="metric"><span class="small">Coordinate 2 KL</span><b id="kl2">0.2231</b></div>
+  <div class="metric"><span class="small">Total KL</span><b id="kltotal">0.2431</b></div>
+ </div>
+ <p class="callout" style="margin-top:12px">KL is not calculated by comparing the sampled z values with the prior. It compares the entire posterior distribution q(z | x) with p(z). The sample is used by the decoder; the KL formula uses μ and σ.</p>
+</section>
+
+<section class="section panel">
+ <h2>11 · Decoder: a vector becomes pixel values</h2>
+ <p class="muted">You were right: the decoder receives an ordinary numerical vector z. Its trained weights map that vector through layers to 784 pixel values. This panel uses a <b>teaching-only illustrative decoder</b> to show the idea. It is not a trained neural network and does not claim to reconstruct the selected input accurately.</p>
+ <div class="grid">
+  <div>
+   <div class="formula">z = (z₁, z₂)<br>h₁ = ReLU(W₁z + b₁)<br>h₂ = ReLU(W₂h₁ + b₂)<br>x̂ = sigmoid(W₃h₂ + b₃)</div>
+   <p class="small">In a real decoder, learned matrices W and biases b transform the latent vector into an output image.</p>
+   <button id="decodeBtn">Visualize current z</button>
+  </div>
+  <div class="metric">
+   <span class="small">Illustrative decoder output</span>
+   <canvas id="decoded" width="280" height="280" style="max-width:210px;margin:8px auto"></canvas>
+   <div class="small" id="decodeCaption" style="text-align:center">Change z and press “Visualize current z”.</div>
+  </div>
+ </div>
+</section>
+
+<section class="section panel">
+ <h2>12 · Why two losses?</h2>
+ <div class="grid">
+  <div class="metric"><span class="small">Reconstruction loss</span><b>Compare x and x̂</b><p class="small">Encourages the decoder to reproduce the input image.</p></div>
+  <div class="metric"><span class="small">KL divergence</span><b>Compare q(z|x) and p(z)</b><p class="small">Encourages the posterior to stay near the prior.</p></div>
+ </div>
+ <div class="formula" style="margin-top:12px">L = Lreconstruction + β · KL(q(z | x) || p(z))</div>
+ <p>During training, the encoder and decoder are updated together by backpropagation. Reconstruction loss asks for useful image information. KL regularization encourages a smooth, sampleable latent space. If KL is too strong, useful information may be lost; if too weak, prior samples may land in regions the decoder has not learned well.</p>
+</section>
+
+<section class="section panel">
+ <h2>13 · Reconstruction vs new generation</h2>
+ <div class="grid">
+  <div class="step"><b>Reconstruction path</b>x → Encoder → q(z|x) → sample z → Decoder → x̂</div>
+  <div class="step"><b>Generation path</b>Sample z from N(0,I) → Decoder → new generated image</div>
+ </div>
+ <p class="callout" style="margin-top:14px">The encoder is needed when we start from an existing image. It is not needed when generating from the prior. The decoder can be used directly with a prior-sampled latent vector because training has encouraged the learned latent space to align with that prior.</p>
+</section>
+<div class="footer">VAE Probability & Latent Space Laboratory · Educational simulation · Illustrative values, not trained-model results</div>
+</main>
+<script>
+const colors=['#55d6e8','#a78bfa','#fb83b5','#6ee7b7','#fbbf65','#60a5fa','#f87171','#c4b5fd','#34d399','#f9a8d4'];
+const digits=[0,1,2,3,4,5,6,7,8,9];
+const params=[
+ [0.2,-0.4,1,.8],[.5,.6,.7,.9],[-.4,.9,.9,.65],[1, -.2,.65,.8],[-1.2,-.7,.8,1.1],
+ [.8,1.1,.7,.6],[0,0,1,1],[-.7,.3,.85,.7],[1.5,-1,.55,.75],[-.2,-1.2,1.1,.65]
+];
+let selected=0, mu1=.2,mu2=-.4,s1=1,s2=.8,eps1=.3,eps2=-.5;
+const $=id=>document.getElementById(id);
+function makeDigitCanvas(canvas,n){let c=canvas.getContext('2d'),w=canvas.width,h=canvas.height;c.fillStyle='#050a14';c.fillRect(0,0,w,h);c.strokeStyle='#f4f7ff';c.lineWidth=7;c.lineCap='round';c.lineJoin='round';c.save();c.translate(w/2,h/2);c.scale(w/42,h/42);c.translate(-21,-21);c.beginPath();
+ const paths=[
+ [[10,10],[15,4],[26,4],[32,10],[31,17],[25,21],[16,26],[10,33],[11,37],[32,37]],
+ [[15,8],[21,3],[25,8],[25,36]],
+ [[10,11],[14,5],[27,5],[32,11],[29,17],[13,25],[9,34],[32,34]],
+ [[10,8],[27,5],[31,12],[23,20],[30,23],[32,31],[25,37],[12,35]],
+ [[27,5],[11,24],[33,24],[27,5],[27,37]],
+ [[30,6],[14,6],[12,19],[24,17],[31,22],[31,31],[24,37],[12,34]],
+ [[29,7],[18,5],[11,15],[10,29],[17,36],[27,35],[32,27],[28,20],[17,19],[11,24]],
+ [[9,7],[33,7],[18,37]],
+ [[20,4],[11,8],[12,17],[21,20],[30,15],[29,8],[20,4],[12,25],[12,32],[21,37],[31,31],[30,24],[21,20]],
+ [[30,23],[21,20],[12,22],[10,13],[15,5],[26,5],[32,12],[30,27],[23,36],[13,36]]
+ ];let p=paths[n];c.moveTo(p[0][0],p[0][1]);for(let i=1;i<p.length;i++)c.lineTo(p[i][0],p[i][1]);c.stroke();c.restore();}
+function initDigits(){digits.forEach(n=>{let d=document.createElement('div');d.className='digit'+(n===0?' active':'');d.innerHTML='<canvas width="70" height="70"></canvas><strong>'+n+'</strong>';d.onclick=()=>selectDigit(n);$('digits').appendChild(d);makeDigitCanvas(d.querySelector('canvas'),n)});}
+function selectDigit(n){selected=n;[mu1,mu2,s1,s2]=params[n];$('digits').querySelectorAll('.digit').forEach((d,i)=>d.classList.toggle('active',i===n));$('selectedDigit').textContent='Digit '+n;['mu1s','mu2s','s1s','s2s'].forEach((id,i)=>$(id).value=[mu1,mu2,s1,s2][i]);updateAll();}
+function normal(){let u=Math.random()||.0001,v=Math.random();return Math.sqrt(-2*Math.log(u))*Math.cos(2*Math.PI*v)}
+function sampleFresh(){eps1=normal();eps2=normal();$('e1').value=eps1;$('e2').value=eps2;updateAll();}
+function pdf(x,m,s){return Math.exp(-.5*((x-m)/s)**2)/(s*Math.sqrt(2*Math.PI))}
+function erf(x){let sign=x<0?-1:1;x=Math.abs(x);let t=1/(1+.3275911*x);let y=1-(((((1.061405429*t-1.453152027)*t)+1.421413741)*t-.284496736)*t+.254829592)*t*Math.exp(-x*x);return sign*y}
+function cdf(x,m,s){return .5*(1+erf((x-m)/(s*Math.sqrt(2))))}
+function kl(m,s){return .5*(m*m+s*s-1-Math.log(s*s))}
+function updateAll(){
+ $('mu1').textContent=mu1.toFixed(2);$('mu2').textContent=mu2.toFixed(2);$('sigmas').textContent=s1.toFixed(2)+', '+s2.toFixed(2);
+ $('mu1v').textContent=mu1.toFixed(2);$('mu2v').textContent=mu2.toFixed(2);$('s1v').textContent=s1.toFixed(2);$('s2v').textContent=s2.toFixed(2);
+ $('e1v').textContent=eps1.toFixed(2);$('e2v').textContent=eps2.toFixed(2);
+ let z1=mu1+s1*eps1,z2=mu2+s2*eps2;$('z1').textContent=z1.toFixed(2);$('z2').textContent=z2.toFixed(2);$('zpair').textContent='('+z1.toFixed(2)+', '+z2.toFixed(2)+')';
+ let k1=kl(mu1,s1),k2=kl(mu2,s2);$('kl1').textContent=k1.toFixed(4);$('kl2').textContent=k2.toFixed(4);$('kltotal').textContent=(k1+k2).toFixed(4);
+ drawLatent();drawPdf();makeSamples();
+}
+function drawLatent(){
+ let c=$('latentCanvas'),ctx=c.getContext('2d'),w=c.width,h=c.height;ctx.clearRect(0,0,w,h);ctx.fillStyle='#091326';ctx.fillRect(0,0,w,h);
+ let X=x=>w/2+x*105,Y=y=>h/2-y*85;
+ ctx.strokeStyle='#263653';ctx.lineWidth=1;for(let x=-4;x<=4;x++){ctx.beginPath();ctx.moveTo(X(x),0);ctx.lineTo(X(x),h);ctx.stroke()}for(let y=-3;y<=3;y++){ctx.beginPath();ctx.moveTo(0,Y(y));ctx.lineTo(w,Y(y));ctx.stroke()}
+ ctx.strokeStyle='#7b8ba9';ctx.beginPath();ctx.moveTo(0,Y(0));ctx.lineTo(w,Y(0));ctx.moveTo(X(0),0);ctx.lineTo(X(0),h);ctx.stroke();
+ ctx.fillStyle='#9eacc8';ctx.font='14px system-ui';ctx.fillText('z₁',w-28,Y(0)-10);ctx.fillText('z₂',X(0)+9,18);
+ // prior reference contours
+ ctx.setLineDash([6,6]);ctx.strokeStyle='#d1d9e8';ctx.beginPath();ctx.ellipse(X(0),Y(0),105,85,0,0,Math.PI*2);ctx.stroke();ctx.setLineDash([]);
+ params.forEach((p,i)=>{let m1=i===selected?mu1:p[0],m2=i===selected?mu2:p[1],a=i===selected?s1:p[2],b=i===selected?s2:p[3];ctx.globalAlpha=i===selected?.26:.10;ctx.fillStyle=colors[i];ctx.beginPath();ctx.ellipse(X(m1),Y(m2),a*105,b*85,0,0,Math.PI*2);ctx.fill();ctx.globalAlpha=1;ctx.strokeStyle=colors[i];ctx.lineWidth=i===selected?3:1.5;ctx.beginPath();ctx.ellipse(X(m1),Y(m2),a*105,b*85,0,0,Math.PI*2);ctx.stroke();ctx.fillStyle=colors[i];ctx.beginPath();ctx.arc(X(m1),Y(m2),i===selected?7:4,0,Math.PI*2);ctx.fill();ctx.font='bold 13px system-ui';ctx.fillText(''+i,X(m1)+9,Y(m2)-8);});
+ let z1=mu1+s1*eps1,z2=mu2+s2*eps2;ctx.fillStyle='#fff';ctx.strokeStyle='#fff';ctx.lineWidth=2;ctx.beginPath();ctx.arc(X(z1),Y(z2),6,0,Math.PI*2);ctx.fill();ctx.font='bold 13px system-ui';ctx.fillText('sample z',X(z1)+10,Y(z2)+17);
+}
+function drawPdf(){
+ let c=$('pdfCanvas'),ctx=c.getContext('2d'),w=c.width,h=c.height,m=+$('pdfMu').value,s=+$('pdfSig').value,a=+$('a').value,b=+$('b').value;
+ if(a>b){let t=a;a=b;b=t;} $('aV').textContent=a.toFixed(1);$('bV').textContent=b.toFixed(1);$('pdfMuV').textContent=m.toFixed(1);$('pdfSigV').textContent=s.toFixed(1);
+ let left=45,right=w-18,top=22,base=h-38,xmin=-5,xmax=5,ymax= Math.max(.45,pdf(m,m,s)*1.15),px=x=>(x-xmin)/(xmax-xmin)*(right-left)+left,py=y=>base-y/ymax*(base-top);
+ ctx.fillStyle='#091326';ctx.fillRect(0,0,w,h);ctx.strokeStyle='#263653';ctx.lineWidth=1;
+ for(let i=0;i<=10;i++){let x=xmin+i;ctx.beginPath();ctx.moveTo(px(x),top);ctx.lineTo(px(x),base);ctx.stroke();ctx.fillStyle='#9eacc8';ctx.font='12px system-ui';ctx.fillText(x,px(x)-4,base+18)}
+ ctx.beginPath();ctx.moveTo(left,base);ctx.lineTo(right,base);ctx.stroke();
+ ctx.beginPath();ctx.moveTo(px(a),base);for(let i=0;i<=200;i++){let x=a+(b-a)*i/200;ctx.lineTo(px(x),py(pdf(x,m,s)))}ctx.lineTo(px(b),base);ctx.closePath();ctx.fillStyle='#55d6e855';ctx.fill();
+ ctx.beginPath();for(let i=0;i<=300;i++){let x=xmin+(xmax-xmin)*i/300;let y=pdf(x,m,s);if(i===0)ctx.moveTo(px(x),py(y));else ctx.lineTo(px(x),py(y))}ctx.strokeStyle='#a78bfa';ctx.lineWidth=3;ctx.stroke();
+ ctx.strokeStyle='#55d6e8';ctx.setLineDash([5,4]);[a,b,m].forEach(x=>{ctx.beginPath();ctx.moveTo(px(x),top);ctx.lineTo(px(x),base);ctx.stroke()});ctx.setLineDash([]);
+ let area=Math.max(0,cdf(b,m,s)-cdf(a,m,s));$('probArea').textContent=area.toFixed(4);$('pdfPeak').textContent=pdf(m,m,s).toFixed(4);
+}
+function makeSamples(){
+ let noises=[[.2,.1],[0,0],[-1,.5],[1,-.8],[.6,1.2]];let html='';
+ noises.forEach(e=>{let z=[mu1+s1*e[0],mu2+s2*e[1]];html+='<tr><td>('+e[0].toFixed(1)+', '+e[1].toFixed(1)+')</td><td>('+z[0].toFixed(2)+', '+z[1].toFixed(2)+')</td></tr>'});$('sampleRows').innerHTML=html;
+}
+function decodeIllustration(){
+ let c=$('decoded'),ctx=c.getContext('2d'),z1=mu1+s1*eps1,z2=mu2+s2*eps2;ctx.fillStyle='#050a14';ctx.fillRect(0,0,280,280);
+ // Deliberately schematic latent-to-image illustration, not a trained decoder.
+ let n=(Math.abs(Math.round(z1*3+z2*7))%10);let off=(Math.sin(z1)*5);ctx.save();ctx.translate(off,0);ctx.strokeStyle='#f5f7ff';ctx.lineWidth=22;ctx.lineCap='round';ctx.lineJoin='round';ctx.beginPath();
+ const paths=[[[75,65],[110,35],[165,35],[195,70],[190,115],[145,145],[100,190],[95,220],[190,220]],[[105,65],[140,35],[150,55],[150,220]],[[75,75],[105,35],[175,35],[205,75],[190,115],[100,175],[80,220],[205,220]],[[80,55],[180,35],[200,80],[145,125],[195,155],[195,200],[145,230],[85,220]],[[180,35],[90,150],[210,150],[180,35],[180,225]],[[195,40],[100,40],[90,115],[160,105],[200,150],[195,205],[145,230],[90,210]],[[190,45],[140,35],[95,90],[85,185],[130,230],[185,215],[205,165],[165,125],[105,140]],[[75,40],[210,40],[130,225]],[[140,35],[90,70],[105,120],[145,140],[190,110],[185,65],[140,35],[100,175],[105,210],[150,235],[195,205],[190,165],[145,140]],[[190,145],[145,125],[100,140],[90,85],[120,35],[175,35],[205,85],[190,190],[145,230],[95,220]]];let p=paths[n];ctx.moveTo(p[0][0],p[0][1]);p.slice(1).forEach(q=>ctx.lineTo(q[0],q[1]));ctx.stroke();ctx.restore();$('decodeCaption').textContent='Schematic digit-like output '+n+' for z = ('+z1.toFixed(2)+', '+z2.toFixed(2)+'). Not a trained model prediction.';
+}
+
+function drawArchitecture(){
+ const c=$('architectureCanvas'),ctx=c.getContext('2d'),w=c.width,h=c.height;
+ ctx.clearRect(0,0,w,h);ctx.fillStyle='#091326';ctx.fillRect(0,0,w,h);
+ const box=(x,y,bw,bh,title,sub,color)=>{
+  ctx.fillStyle=color+'20';ctx.strokeStyle=color;ctx.lineWidth=2;
+  ctx.beginPath();ctx.roundRect(x,y,bw,bh,14);ctx.fill();ctx.stroke();
+  ctx.fillStyle='#edf3ff';ctx.textAlign='center';ctx.font='bold 19px system-ui';ctx.fillText(title,x+bw/2,y+34);
+  ctx.fillStyle='#aebbd3';ctx.font='14px system-ui';sub.forEach((s,i)=>ctx.fillText(s,x+bw/2,y+60+i*21));
+ };
+ const arrow=(x1,y1,x2,y2,color='#91a4c5')=>{
+  ctx.strokeStyle=color;ctx.fillStyle=color;ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(x1,y1);ctx.lineTo(x2,y2);ctx.stroke();
+  let a=Math.atan2(y2-y1,x2-x1);ctx.beginPath();ctx.moveTo(x2,y2);ctx.lineTo(x2-11*Math.cos(a-.45),y2-11*Math.sin(a-.45));ctx.lineTo(x2-11*Math.cos(a+.45),y2-11*Math.sin(a+.45));ctx.closePath();ctx.fill();
+ };
+ box(20,150,135,100,'Input image',['x · 784 pixels'],'#55d6e8');
+ box(205,150,160,100,'Encoder',['784 → 128 → 64'],'#55d6e8');
+ box(420,65,165,100,'Mean head',['μ(x) · 2 values'],'#a78bfa');
+ box(420,245,165,100,'Log-var head',['log σ²(x) · 2 values'],'#a78bfa');
+ box(650,150,170,100,'Sampling',['z = μ + σ ⊙ ε'],'#fbbf65');
+ box(885,150,185,100,'Decoder',['2 → 64 → 128 → 784'],'#6ee7b7');
+ box(885,300,185,90,'Output image',['x̂ · 28 × 28'],'#6ee7b7');
+ arrow(155,200,205,200);arrow(365,185,420,115);arrow(365,215,420,295);
+ arrow(585,115,650,180);arrow(585,295,650,220);arrow(820,200,885,200);arrow(977,250,977,300);
+ // KL branch
+ box(415,365,230,52,'KL divergence',['Compare q(z|x) with N(0,I)'],'#fb83b5');
+ arrow(502,165,502,365,'#fb83b5');arrow(585,390,690,390,'#fb83b5');
+ ctx.fillStyle='#fb83b5';ctx.font='bold 13px system-ui';ctx.textAlign='left';ctx.fillText('uses μ and σ; does not use sampled z',650,410);
+ // reconstruction comparison
+ ctx.fillStyle='#fb83b5';ctx.font='bold 14px system-ui';ctx.fillText('Compare x and x̂ → reconstruction loss',690,340);
+ arrow(105,250,105,330,'#fb83b5');arrow(977,390,977,415,'#fb83b5');
+ ctx.textAlign='center';ctx.fillStyle='#aebbd3';ctx.font='13px system-ui';ctx.fillText('Training objective = reconstruction loss + β × KL',550,425);
+}
+let allSampleData=[];
+function generateAllSamples(){
+ const count=+$('sampleCount').value;allSampleData=[];
+ for(let i=0;i<10;i++){
+  let p=params[i],arr=[];
+  for(let j=0;j<count;j++)arr.push([p[0]+p[2]*normal(),p[1]+p[3]*normal()]);
+  allSampleData.push(arr);
+ }
+ drawAllSamples();
+}
+function drawAllSamples(){
+ const c=$('allSamplesCanvas'),ctx=c.getContext('2d'),w=c.width,h=c.height;
+ ctx.clearRect(0,0,w,h);ctx.fillStyle='#091326';ctx.fillRect(0,0,w,h);
+ const X=x=>w/2+x*112,Y=y=>h/2-y*91;
+ ctx.strokeStyle='#263653';ctx.lineWidth=1;
+ for(let x=-4;x<=4;x++){ctx.beginPath();ctx.moveTo(X(x),0);ctx.lineTo(X(x),h);ctx.stroke()}
+ for(let y=-3;y<=3;y++){ctx.beginPath();ctx.moveTo(0,Y(y));ctx.lineTo(w,Y(y));ctx.stroke()}
+ ctx.strokeStyle='#7b8ba9';ctx.beginPath();ctx.moveTo(0,Y(0));ctx.lineTo(w,Y(0));ctx.moveTo(X(0),0);ctx.lineTo(X(0),h);ctx.stroke();
+ ctx.fillStyle='#9eacc8';ctx.font='14px system-ui';ctx.fillText('z₁',w-28,Y(0)-10);ctx.fillText('z₂',X(0)+9,18);
+ // Standard normal prior reference contour
+ ctx.setLineDash([7,6]);ctx.strokeStyle='#d1d9e8';ctx.lineWidth=2;ctx.beginPath();ctx.ellipse(X(0),Y(0),112,91,0,0,Math.PI*2);ctx.stroke();ctx.setLineDash([]);
+ const style=$('sampleStyle').value;
+ params.forEach((p,i)=>{
+  let m1=p[0],m2=p[1],sA=p[2],sB=p[3];
+  if(style!=='points'){
+   ctx.strokeStyle=colors[i];ctx.lineWidth=2;ctx.beginPath();ctx.ellipse(X(m1),Y(m2),sA*112,sB*91,0,0,Math.PI*2);ctx.stroke();
+   ctx.fillStyle=colors[i];ctx.beginPath();ctx.arc(X(m1),Y(m2),7,0,Math.PI*2);ctx.fill();
+   ctx.fillStyle='#edf3ff';ctx.font='bold 13px system-ui';ctx.fillText('μ'+i,X(m1)+9,Y(m2)-8);
+  }
+  if(style!=='means' && allSampleData[i]){
+   allSampleData[i].forEach((z,j)=>{ctx.fillStyle=colors[i];ctx.globalAlpha=.72;ctx.beginPath();ctx.arc(X(z[0]),Y(z[1]),3.5,0,Math.PI*2);ctx.fill();ctx.globalAlpha=1;});
+  }
+ });
+ $('sampleCountV').textContent=$('sampleCount').value;$('samplesPerImage').textContent=$('sampleCount').value;
+ $('totalSamples').textContent=style==='means'?'0':String(10*$('sampleCount').value);
+ $('sampleStyleV').textContent=$('sampleStyle').selectedOptions[0].text;
+}
+function initMultiSamples(){
+ $('allSamplesLegend').innerHTML=digits.map(i=>'<span><i class="dot" style="background:'+colors[i]+'"></i>Digit '+i+'</span>').join('')+'<span>Dashed white = standard-normal prior reference</span>';
+ $('sampleCount').addEventListener('input',()=>{ $('sampleCountV').textContent=$('sampleCount').value;$('samplesPerImage').textContent=$('sampleCount').value;$('totalSamples').textContent=String(10*$('sampleCount').value);});
+ $('sampleStyle').addEventListener('change',drawAllSamples);
+ $('generateAllSamples').onclick=generateAllSamples;
+ $('clearAllSamples').onclick=()=>{allSampleData=[];drawAllSamples()};
+ generateAllSamples();
+}
+
+function init(){
+ initDigits();drawArchitecture();initMultiSamples();$('latentLegend').innerHTML=digits.map(i=>'<span><i class="dot" style="background:'+colors[i]+'"></i>Image '+i+'</span>').join('');
+ const binds=[['mu1s',v=>mu1=+v],['mu2s',v=>mu2=+v],['s1s',v=>s1=+v],['s2s',v=>s2=+v],['e1',v=>eps1=+v],['e2',v=>eps2=+v]];
+ binds.forEach(([id,fn])=>$(id).addEventListener('input',e=>{fn(e.target.value);updateAll()}));
+ ['pdfMu','pdfSig','a','b'].forEach(id=>$(id).addEventListener('input',drawPdf));
+ $('sampleBtn').onclick=sampleFresh;$('zeroNoise').onclick=()=>{eps1=0;eps2=0;$('e1').value=0;$('e2').value=0;updateAll()};$('decodeBtn').onclick=decodeIllustration;
+ updateAll();drawPdf();decodeIllustration();
+}
+init();
+</script>
+</body>
+</html>

@@ -1,0 +1,265 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>RNNs, Hands-On: From One Layer to a Sentence Reader</title>
+<style>
+:root{--bg:#f7f6f2;--fg:#1c1c1a;--mut:#65655e;--card:#fff;--line:#dedcd2;--acc:#2a5db0;--acc2:#c2571a;--pos:#2a5db0;--neg:#c2571a;--code:#efeee6;--ok:#2d8a4e}
+@media(prefers-color-scheme:dark){:root{--bg:#141518;--fg:#ebebe4;--mut:#a2a29a;--card:#1e2024;--line:#34363c;--acc:#7aa7ec;--acc2:#ec9a66;--pos:#7aa7ec;--neg:#ec9a66;--code:#25272c;--ok:#5fc283}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:17px/1.65 Georgia,"Times New Roman",serif}
+#bar{position:fixed;top:0;left:0;height:4px;width:0;background:var(--acc);z-index:9}
+header{padding:56px 20px 30px;text-align:center;border-bottom:1px solid var(--line)}
+header h1{font:800 2.2rem/1.15 system-ui,-apple-system,"Segoe UI",sans-serif;margin:0 auto 10px;max-width:700px}
+header p{color:var(--mut);margin:0 auto;max-width:560px}
+main{max-width:740px;margin:0 auto;padding:10px 18px 80px}
+h2{font:700 1.45rem/1.3 system-ui,-apple-system,"Segoe UI",sans-serif;margin:2.4em 0 .4em;color:var(--acc)}
+h2 span{display:inline-block;background:var(--acc);color:var(--bg);border-radius:50%;width:1.7em;height:1.7em;text-align:center;line-height:1.7em;font-size:.8em;margin-right:8px}
+p{margin:.7em 0}
+.eq{background:var(--code);border-radius:8px;padding:10px 14px;margin:10px 0;font:15px/1.5 ui-monospace,Menlo,Consolas,monospace;overflow-x:auto;white-space:pre}
+.lab{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px;margin:16px 0;font-family:system-ui,-apple-system,"Segoe UI",sans-serif;font-size:15px}
+.lab h3{margin:0 0 8px;font-size:.8rem;letter-spacing:.08em;text-transform:uppercase;color:var(--acc2)}
+input[type=text]{width:100%;padding:9px 11px;font:inherit;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--fg)}
+button{font:600 14px system-ui,sans-serif;border:1px solid var(--acc);background:var(--card);color:var(--acc);border-radius:8px;padding:7px 13px;cursor:pointer;margin:8px 6px 0 0}
+button:hover{background:var(--acc);color:var(--bg)}
+.row{display:flex;gap:6px;overflow-x:auto;padding:10px 0}
+.cell{min-width:78px;border:1.5px solid var(--line);border-radius:10px;padding:6px;text-align:center;opacity:.35;transition:.25s}
+.cell.on{opacity:1;border-color:var(--acc)}.cell.cur{box-shadow:0 0 0 3px var(--acc2)}
+.cell b{display:block;font-size:13px;margin-bottom:4px;word-break:break-all}
+.hb{height:9px;margin:3px 0;background:var(--code);position:relative;border-radius:2px}
+.hb i{position:absolute;top:0;height:100%;border-radius:2px}
+.cell small{font-size:10px;color:var(--mut)}
+table{border-collapse:collapse;width:100%;font-size:14px}
+td,th{border-bottom:1px solid var(--line);padding:6px 8px;text-align:left}td.n{text-align:right;font-family:ui-monospace,Menlo,monospace}
+.sl{display:flex;align-items:center;gap:10px;margin:6px 0}.sl label{width:120px}.sl input{flex:1}.sl output{width:64px;text-align:right;font-family:ui-monospace,monospace}
+.seg{display:flex;height:22px;border-radius:6px;overflow:hidden;margin:10px 0}.seg div{height:100%;transition:.2s}
+.legend span{display:inline-block;margin-right:12px;font-size:13px}.legend i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:4px}
+.big{font:700 1.5rem system-ui,sans-serif;color:var(--acc2)}
+.q{margin:12px 0}.q p{font-weight:600;margin:0 0 4px}.q button{display:block;width:100%;text-align:left;margin:4px 0}
+.q button.ok{background:var(--ok);border-color:var(--ok);color:#fff}.q button.no{opacity:.45}
+.note{color:var(--mut);font-size:13px}
+svg{width:100%;height:auto}.s{stroke:var(--mut);fill:none;stroke-width:1.4}.bx{fill:var(--card);stroke:var(--acc);stroke-width:1.5}.tx{fill:var(--fg);font:12px system-ui,sans-serif}
+</style>
+</head>
+<body>
+<div id="bar"></div>
+<header>
+<h1>RNNs, Hands-On</h1>
+<p>How an ordinary layer gets rearranged to read a sentence one token at a time. An animated warp diagram, five small experiments, and a quiz at the end.</p>
+</header>
+<main>
+
+<h2><span>1</span>The problem</h2>
+<p>A feed-forward layer computes <code>h = tanh(W·x + b)</code> from one fixed-size input, with no memory. A sentence breaks that in two ways: its length varies, and word order matters. Concatenating padded tokens would need separate weights for every position and still gives no notion of “the word before”.</p>
+
+<h2><span>2</span>The rearrangement</h2>
+<p>Embed each token into a vector xₜ, process one token per step with the <b>same</b> layer, and feed the previous hidden state back in:</p>
+<div class="eq">hₜ = tanh(W_xh·xₜ + W_hh·hₜ₋₁ + b)      h₀ = 0
+yₜ = W_hy·hₜ + c                           (optional output)</div>
+<div class="lab"><h3>Experiment 1 · Fold and unfold</h3>
+<svg id="fold" viewBox="0 0 600 150"></svg>
+<button onclick="drawFold(false)">Folded (loop)</button><button onclick="drawFold(true)">Unrolled over time</button>
+<p class="note">Same weights in every box. Unrolling is just a way of drawing the loop.</p></div>
+
+<h2><span>★</span>The warp: feed-forward → RNN, animated</h2>
+<p>Here is the same idea drawn as an actual network. Press play, drag the slider, or jump between the four stages. The node counts (3 inputs, 4 hidden, 2 outputs) are just for drawing.</p>
+<style>.tm{fill:var(--mut);font:11px system-ui,sans-serif}</style>
+<div class="lab"><h3>Animation · Bending a network into a sentence reader</h3>
+<svg id="warp" viewBox="0 0 640 312"></svg>
+<p id="wcap" style="min-height:3.4em;margin:4px 0"></p>
+<input type="range" id="wsl" min="0" max="300" value="0" style="width:100%" oninput="wP=wT=this.value/100">
+<button onclick="wPlay()">▶ Play</button><button onclick="wT=wP">⏸ Pause</button>
+<button onclick="wT=0">1 Feed-forward</button><button onclick="wT=1">2 Turn upright</button><button onclick="wT=2">3 Add feedback</button><button onclick="wT=3">4 Unroll</button>
+<p class="note">Blue = input nodes, orange = hidden nodes, green = output nodes. In the last stage, the moving dots show the hidden state travelling from one copy to the next.</p></div>
+
+<h2><span>3</span>Watch the memory form</h2>
+<p>Type a sentence and step through it. This is a tiny RNN (d = 3, H = 6) with <b>fixed random-looking weights, not trained</b>, so the numbers have no meaning. What it shows honestly is the mechanism: each hₜ depends on the current token <em>and</em> everything before it.</p>
+<div class="lab"><h3>Experiment 2 · Step through a sentence</h3>
+<input type="text" id="sent" value="the cat sat on the mat" oninput="resetRun()">
+<button onclick="stepRun(1)">Next token ▶</button><button onclick="stepRun(-1)">◀ Back</button><button onclick="resetRun()">Reset</button>
+<div class="row" id="run"></div>
+<p class="note"><span style="color:var(--pos)">■</span> positive &nbsp;<span style="color:var(--neg)">■</span> negative. Each bar is one hidden unit, range −1 to 1.</p>
+<div id="ord"></div></div>
+
+<h2><span>4</span>One layer or many?</h2>
+<p>The basic RNN has <b>one recurrent layer</b>, reused at every step. A full model adds an embedding layer (V × d) and an output layer (H × V + V). Recurrent layers can be stacked: layer 2 reads layer 1’s hidden state, with its own weights.</p>
+<div class="eq">Layer 1: h¹ₜ = tanh(W¹_xh·xₜ  + W¹_hh·h¹ₜ₋₁ + b¹)   → H(d+H+1)
+Layer 2: h²ₜ = tanh(W²_xh·h¹ₜ + W²_hh·h²ₜ₋₁ + b²)   → H(H+H+1)</div>
+<div class="lab"><h3>Experiment 3 · Parameter counter</h3>
+<div class="sl"><label>Vocabulary V</label><input type="range" id="V" min="1000" max="50000" step="1000" value="10000" oninput="calc()"><output id="Vo"></output></div>
+<div class="sl"><label>Embedding d</label><input type="range" id="d" min="16" max="512" step="16" value="128" oninput="calc()"><output id="do"></output></div>
+<div class="sl"><label>Hidden H</label><input type="range" id="H" min="16" max="512" step="16" value="256" oninput="calc()"><output id="Ho"></output></div>
+<div class="sl"><label>Stacked layers</label><input type="range" id="L" min="1" max="4" step="1" value="2" oninput="calc()"><output id="Lo"></output></div>
+<div class="seg" id="seg"></div><div class="legend" id="leg"></div>
+<table id="tb"></table>
+<p class="note">Defaults give the worked example: 1,280,000 + 98,560 + 131,328 + 2,570,000 = 4,079,888. Note that sentence length T never appears.</p></div>
+
+<h2><span>5</span>Why vanilla RNNs struggle</h2>
+<p>Training uses backpropagation through time: unroll over T steps and backpropagate through all of them. The gradient is multiplied by the recurrent Jacobian once per step, so over T steps it roughly scales like (a typical factor)<sup>T</sup>. Below is a deliberately simplified scalar version of that idea.</p>
+<div class="lab"><h3>Experiment 4 · Vanishing and exploding gradients (scalar toy)</h3>
+<div class="sl"><label>Steps T</label><input type="range" id="T" min="1" max="60" value="20" oninput="grad()"><output id="To"></output></div>
+<div class="sl"><label>Factor w</label><input type="range" id="w" min="0.5" max="1.5" step="0.01" value="0.9" oninput="grad()"><output id="wo"></output></div>
+<div>Gradient scale after T steps: <span class="big" id="gv"></span></div>
+<p class="note" id="gn"></p>
+<p class="note">Simplification: real gradients involve diag(1 − h²)·W_hh, a matrix. Since tanh′ ≤ 1, it can only shrink the effective factor further, which is why vanishing is the common case. LSTM and GRU add gated paths to ease this.</p></div>
+
+<h2><span>★</span>Worked example by hand</h2>
+<p>Real arithmetic with tiny numbers: d = 2, H = 2, bias = 0, h₀ = [0, 0], three tokens. These weights are made up for the example, not trained.</p>
+<div class="eq">W_xh (2×2) = [[ 0.5, -0.3],      W_hh (2×2) = [[ 0.1,  0.3],
+              [ 0.2,  0.4]]                    [-0.2,  0.5]]
+x₁ = [1,0]   x₂ = [0,1]   x₃ = [1,1]          each x is 2×1, each h is 2×1</div>
+<div class="lab"><h3>Calculation · computed live, one step at a time</h3>
+<button onclick="eK=Math.min(3,eK+1);eDraw()">Next step ▶</button><button onclick="eK=Math.max(0,eK-1);eDraw()">◀ Back</button><button onclick="eK=0;eDraw()">Reset</button>
+<div id="ework"></div>
+<p class="note">Notice h₃ depends on x₁ through h₁ and h₂, even though x₁ is never fed in again. That chain is the memory.</p></div>
+
+<h2><span>★</span>Shapes of sequence tasks</h2>
+<div class="lab" style="overflow-x:auto"><table>
+<tr><th>Type</th><th>Input → Output</th><th>Typical use</th></tr>
+<tr><td>Many-to-one</td><td>T tokens → 1 label (read final hₜ)</td><td>Sentiment of a review</td></tr>
+<tr><td>One-to-many</td><td>1 vector → T tokens</td><td>Image captioning</td></tr>
+<tr><td>Many-to-many (aligned)</td><td>T tokens → T labels (read every hₜ)</td><td>Part-of-speech tagging</td></tr>
+<tr><td>Many-to-many (seq2seq)</td><td>encoder RNN → decoder RNN</td><td>Translation</td></tr>
+</table></div>
+
+<h2><span>★</span>Backpropagation through time, step by step</h2>
+<ol>
+<li><b>Forward:</b> run all T steps, storing every hₜ, then compute the loss L (sum of per-step losses, or one final loss).</li>
+<li><b>Backward:</b> start at step T and move toward step 1. The gradient on hₜ combines the loss at step t with the gradient flowing back from step t+1.</li>
+<li><b>Accumulate:</b> because W_hh and W_xh are shared, their gradients are the <em>sum</em> of the contributions from every step.</li>
+</ol>
+<div class="eq">∂hₜ/∂hₜ₋₁ = diag(1 − hₜ²) · W_hh
+∂L/∂h₁ includes the product of T−1 such Jacobians</div>
+<p>That product is why gradients vanish or explode. Two standard remedies: <b>gradient clipping</b> (cap the gradient norm) for exploding, and <b>truncated BPTT</b> (backpropagate only the last K steps, which is cheaper but limits how far back learning can reach).</p>
+
+<h2><span>★</span>LSTM and GRU: gates that protect memory</h2>
+<p>The LSTM adds a separate <b>cell state</b> cₜ that is updated additively, plus gates (values between 0 and 1) that decide what to keep, write, and show:</p>
+<div class="eq">fₜ = σ(W_f·[hₜ₋₁, xₜ] + b_f)     forget gate
+iₜ = σ(W_i·[hₜ₋₁, xₜ] + b_i)     input gate
+gₜ = tanh(W_g·[hₜ₋₁, xₜ] + b_g)  candidate
+oₜ = σ(W_o·[hₜ₋₁, xₜ] + b_o)     output gate
+cₜ = fₜ ⊙ cₜ₋₁ + iₜ ⊙ gₜ
+hₜ = oₜ ⊙ tanh(cₜ)</div>
+<p>The GRU merges these into two gates (update zₜ, reset rₜ) and has no separate cell state. Parameters, using one bias vector per gate: a vanilla RNN has H(d+H+1), a GRU has 3× that, and an LSTM has 4× that. (Some libraries use two bias vectors, which adds a little.)</p>
+<div class="lab"><h3>Experiment · Why the additive cell path helps</h3>
+<div class="sl"><label>Forget gate f</label><input type="range" id="gf" min="0.5" max="1" step="0.01" value="0.95" oninput="lstm()"><output id="gfo"></output></div>
+<div class="sl"><label>Steps T</label><input type="range" id="gT" min="1" max="60" value="30" oninput="lstm()"><output id="gTo"></output></div>
+<div>Fraction of the old cell value kept after T steps: <span class="big" id="gres"></span></div>
+<p class="note">With no new writes, cₜ = fₜ·cₜ₋₁, so along the direct cell path the gradient factor is f per step. Unlike the scalar toy above, the network can <em>learn</em> to hold f near 1 when it needs to remember. Other gradient paths still exist, so this is a simplification, not a guarantee.</p></div>
+
+<h2><span>★</span>Limits, and what came next</h2>
+<ul>
+<li><b>No parallelism across time:</b> step t needs hₜ₋₁, so a sequence is processed serially, which is slow on GPUs.</li>
+<li><b>Fixed-size memory:</b> everything about the past must fit in one hidden vector, which strains very long contexts even with LSTM or GRU.</li>
+<li><b>Transformers</b> replaced recurrence with attention, letting every position look at every other directly and train in parallel. RNN ideas still matter for streaming and low-memory settings, and as the foundation for understanding sequence models.</li>
+</ul>
+
+<h2><span>★</span>Cheat sheet</h2>
+<div class="lab" style="overflow-x:auto"><table>
+<tr><th>Model</th><th>State update</th><th>Params (one bias)</th></tr>
+<tr><td>Vanilla RNN</td><td>hₜ = tanh(W_xh·xₜ + W_hh·hₜ₋₁ + b)</td><td class="n">H(d+H+1)</td></tr>
+<tr><td>GRU</td><td>gated blend of hₜ₋₁ and a candidate</td><td class="n">3·H(d+H+1)</td></tr>
+<tr><td>LSTM</td><td>cₜ = f⊙cₜ₋₁ + i⊙g;  hₜ = o⊙tanh(cₜ)</td><td class="n">4·H(d+H+1)</td></tr>
+</table></div>
+
+<h2><span>6</span>Check yourself</h2>
+<div class="lab"><h3>Experiment 5 · Quiz</h3><div id="quiz"></div></div>
+
+</main>
+<script>
+const $=id=>document.getElementById(id);
+/* warp animation */
+let wP=0,wT=0,wLast=0;
+const wC=(v,a,b)=>Math.max(a,Math.min(b,v)),wL=(a,b,t)=>a+(b-a)*t,wS=t=>t*t*(3-2*t);
+const wWords=['the','cat','sat'];
+const wCap=[[0.02,'Start: a plain feed-forward network. Input → hidden → output. One input in, one answer out, and no memory.'],[1,'Step 1: turn it upright, so “left to right” can mean time.'],[2,'Step 2: bend the hidden layer’s output back into its own input. That feedback weight, W_hh, is the new ingredient.'],[2.999,'Step 3: unroll. One copy per token, all sharing the same weights, with hₜ passed along to the next copy.'],[9,'Done: this is an RNN reading “the cat sat”. Three copies in the picture, one set of weights in memory.']];
+function wPlay(){if(wP>=2.99)wP=0;wT=3}
+function wDraw(t){
+ const p=wP,r=wS(wC(p,0,1)),fb=wC(p-1,0,1),u=wS(wC(p-2,0,1));
+ const cnt=[3,4,2],sp=[34,34,44],LY=[255,150,45],LX=[80,320,560],col=['var(--acc)','var(--acc2)','var(--ok)'],nm=['input','hidden','output'];
+ const cx=[wL(320,110,u),320,wL(320,530,u)],vis=[1,u,u];
+ const P=(c,l,i)=>{const o=(i-(cnt[l]-1)/2)*sp[l];return[wL(LX[l],cx[c]+o,r),wL(150+o,LY[l],r)]};
+ const tx=(x,y,str,o,cl)=>`<text class="${cl||'tx'}" x="${x}" y="${y}" text-anchor="middle" style="opacity:${o}">${str}</text>`;
+ let s='<defs><marker id="wa" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0L10 5L0 10z" fill="#888"/></marker></defs>';
+ for(let c=0;c<3;c++){if(vis[c]<=0.01)continue;
+  for(let l=0;l<2;l++)for(let i=0;i<cnt[l];i++)for(let j=0;j<cnt[l+1];j++){const a=P(c,l,i),b=P(c,l+1,j);s+=`<line x1="${a[0]}" y1="${a[1]}" x2="${b[0]}" y2="${b[1]}" style="stroke:var(--mut);stroke-width:1;opacity:${.3*vis[c]}"/>`}
+  for(let l=0;l<3;l++)for(let i=0;i<cnt[l];i++){const a=P(c,l,i);s+=`<circle cx="${a[0]}" cy="${a[1]}" r="9" style="fill:${col[l]};opacity:${vis[c]}"/>`}
+ }
+ for(let l=0;l<3;l++)s+=tx(LX[l],232,nm[l],1-r,'tm');
+ s+=tx(cx[0],286,'xₜ',r*(1-u))+tx(cx[0],20,'yₜ',r*(1-u));
+ if(fb>0&&u<1){const x=cx[0];s+=`<path d="M${x+62} 144C${x+125} 95 ${x+125} 205 ${x+62} 156" style="fill:none;stroke:var(--acc2);stroke-width:2.2;stroke-dasharray:260;stroke-dashoffset:${(1-fb)*260};opacity:${1-u}" ${fb>.98?'marker-end="url(#wa)"':''}/>`+tx(x+140,153,'W_hh',fb*(1-u))}
+ for(let c=0;c<2;c++){const x1=cx[c]+64,x2=cx[c+1]-64;
+  s+=`<line x1="${x1}" y1="150" x2="${x2}" y2="150" style="stroke:var(--acc2);stroke-width:2.2;opacity:${u}" marker-end="url(#wa)"/>`+tx((x1+x2)/2,140,'h'+(c+1),u);
+  const ph=((t/1400)+c*.5)%1;s+=`<circle cx="${wL(x1,x2,ph)}" cy="150" r="4.5" style="fill:var(--acc2);opacity:${u}"/>`}
+ s+=`<line x1="${cx[0]-96}" y1="150" x2="${cx[0]-64}" y2="150" style="stroke:var(--acc2);stroke-width:2.2;opacity:${u}" marker-end="url(#wa)"/>`+tx(cx[0]-96,140,'h₀',u);
+ for(let c=0;c<3;c++)s+=tx(cx[c],286,`x${'₁₂₃'[c]} “${wWords[c]}”`,u*vis[c])+tx(cx[c],20,'y'+'₁₂₃'[c],u*vis[c]);
+ s+=tx(320,308,'same W_xh, W_hh, W_hy in every copy',u,'tm');
+ $('warp').innerHTML=s;
+ $('wcap').textContent=wCap[wCap.findIndex(c=>p<c[0])][1];
+}
+function wFrame(t){const dt=Math.min(.05,(t-wLast)/1000||0);wLast=t;
+ if(wP!==wT){const d=wT-wP,st=.45*dt;wP=Math.abs(d)<=st?wT:wP+Math.sign(d)*st;$('wsl').value=wP*100}
+ wDraw(t);requestAnimationFrame(wFrame)}
+requestAnimationFrame(wFrame);
+/* worked example */
+const eX=[[1,0],[0,1],[1,1]],eWx=[[.5,-.3],[.2,.4]],eWh=[[.1,.3],[-.2,.5]];let eK=0;
+const mv=(M,v)=>M.map(r=>r.reduce((a,w,j)=>a+w*v[j],0)),fm=v=>'['+v.map(x=>x.toFixed(3)).join(', ')+']';
+function eDraw(){let h=[0,0],s='';
+ for(let t=0;t<eK;t++){const a=mv(eWx,eX[t]),b=mv(eWh,h),z=a.map((v,i)=>v+b[i]),n=z.map(Math.tanh);
+  s+=`<div class="eq">t = ${t+1}     x${t+1}      = ${JSON.stringify(eX[t])}\nW_xh·x   = ${fm(a)}\nW_hh·h${t}  = ${fm(b)}     (h${t} = ${fm(h)})\nsum      = ${fm(z)}\nh${t+1}       = tanh(sum) = ${fm(n)}</div>`;h=n}
+ $('ework').innerHTML=s||'<p class="note">Press Next step.</p>'}
+eDraw();
+function lstm(){const f=+$('gf').value,T=+$('gT').value,g=Math.pow(f,T);$('gfo').textContent=f.toFixed(2);$('gTo').textContent=T;$('gres').textContent=(100*g).toFixed(g<.01?3:1)+'%'}
+lstm();
+/* progress bar */
+addEventListener('scroll',()=>{const e=document.documentElement;$('bar').style.width=(100*e.scrollTop/(e.scrollHeight-e.clientHeight))+'%'});
+/* fold / unroll */
+function drawFold(u){
+ const bx=(x,y,t)=>`<rect class="bx" x="${x}" y="${y}" width="90" height="40" rx="8"/><text class="tx" x="${x+45}" y="${y+25}" text-anchor="middle">${t}</text>`;
+ let s='<defs><marker id="m" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0L10 5L0 10z" fill="#888"/></marker></defs>';
+ if(!u){s+=bx(255,55,'RNN layer')+'<path class="s" marker-end="url(#m)" d="M300 135V97"/><text class="tx" x="300" y="148" text-anchor="middle">xₜ</text><path class="s" marker-end="url(#m)" d="M300 53V15"/><text class="tx" x="312" y="20">yₜ</text><path class="s" marker-end="url(#m)" d="M347 75H400Q430 75 430 40Q430 18 300 18" style="display:none"/><path class="s" marker-end="url(#m)" d="M347 75H395V120H205V75H253"/><text class="tx" x="300" y="115" text-anchor="middle" style="display:none"></text><text class="tx" x="395" y="112">hₜ₋₁ (loop)</text>';}
+ else{for(let i=0;i<3;i++){const x=40+i*190;s+=bx(x,55,'RNN layer')+`<path class="s" marker-end="url(#m)" d="M${x+45} 135V97"/><text class="tx" x="${x+45}" y="148" text-anchor="middle">x${i+1}</text><path class="s" marker-end="url(#m)" d="M${x+45} 53V18"/><text class="tx" x="${x+53}" y="20">y${i+1}</text>`;if(i<2)s+=`<path class="s" marker-end="url(#m)" d="M${x+92} 75H${x+188}"/><text class="tx" x="${x+140}" y="68" text-anchor="middle">h${i+1}</text>`}}
+ $('fold').innerHTML=s}
+drawFold(true);
+/* tiny RNN, fixed pseudo-weights */
+const D=3,Hh=6,sw=(i,j,k)=>Math.sin(i*12.9898+j*78.233+k*37.719)*0.9;
+const Wxh=[...Array(Hh)].map((_,i)=>[...Array(D)].map((_,j)=>sw(i,j,1)*1.2));
+const Whh=[...Array(Hh)].map((_,i)=>[...Array(Hh)].map((_,j)=>sw(i,j,2)*0.6));
+function emb(t){let h=0;for(const c of t)h=(h*31+c.charCodeAt(0))%9973;return[...Array(D)].map((_,i)=>Math.sin(h*(i+1.7)))}
+function run(toks){let h=Array(Hh).fill(0);const out=[];for(const t of toks){const x=emb(t);h=h.map((_,i)=>Math.tanh(Wxh[i].reduce((a,w,j)=>a+w*x[j],0)+Whh[i].reduce((a,w,j)=>a+w*h[j],0)));out.push(h)}return out}
+let k=0;const toks=()=>$('sent').value.trim().toLowerCase().split(/\s+/).filter(Boolean).slice(0,8);
+function bars(h){return h.map(v=>`<div class="hb"><i style="background:${v>=0?'var(--pos)':'var(--neg)'};${v>=0?'left:50%':'right:50%'};width:${Math.abs(v)*50}%"></i></div>`).join('')}
+function draw(){const t=toks(),r=run(t);
+ $('run').innerHTML=t.map((w,i)=>`<div class="cell ${i<k?'on':''} ${i==k-1?'cur':''}"><b>${w.replace(/[<>&]/g,'')}</b>${i<k?bars(r[i])+'<small>h'+(i+1)+'</small>':'<small>waiting</small>'}</div>`).join('');
+ if(t.length>1){const a=r[r.length-1],b=run([...t].reverse()).pop();const dist=Math.sqrt(a.reduce((s,v,i)=>s+(v-b[i])**2,0));
+ $('ord').innerHTML=`<p><b>Order test:</b> the final hidden state of this sentence vs. the same words reversed differ by a distance of <b>${dist.toFixed(2)}</b>. Same words, different order, different summary. A bag-of-words sum would give zero.</p>`}else $('ord').innerHTML=''}
+function stepRun(d){k=Math.max(0,Math.min(toks().length,k+d));draw()}
+function resetRun(){k=0;draw()}draw();
+/* parameter counter */
+const f=n=>n.toLocaleString('en-US');
+function calc(){const V=+$('V').value,d=+$('d').value,H=+$('H').value,L=+$('L').value;
+ $('Vo').value=$('Vo').textContent=f(V);$('do').textContent=d;$('Ho').textContent=H;$('Lo').textContent=L;
+ const rows=[['Embedding',`V × d = ${f(V)} × ${d}`,V*d,'#7aa7ec'],['RNN layer 1',`H(d+H+1) = ${H} × ${d+H+1}`,H*(d+H+1),'#ec9a66']];
+ for(let i=2;i<=L;i++)rows.push(['RNN layer '+i,`H(H+H+1) = ${H} × ${2*H+1}`,H*(2*H+1),['','','#d9b44a','#6fc29a','#b08be0'][i]]);
+ rows.push(['Output',`H × V + V = ${f(H*V)} + ${f(V)}`,H*V+V,'#9a9a92']);
+ const tot=rows.reduce((a,r)=>a+r[2],0);
+ $('seg').innerHTML=rows.map(r=>`<div style="width:${100*r[2]/tot}%;background:${r[3]}"></div>`).join('');
+ $('leg').innerHTML=rows.map(r=>`<span><i style="background:${r[3]}"></i>${r[0]} ${(100*r[2]/tot).toFixed(1)}%</span>`).join('');
+ $('tb').innerHTML='<tr><th>Layer</th><th>Formula</th><th style="text-align:right">Params</th></tr>'+rows.map(r=>`<tr><td>${r[0]}</td><td>${r[1]}</td><td class="n">${f(r[2])}</td></tr>`).join('')+`<tr><td><b>Total</b></td><td></td><td class="n"><b>${f(tot)}</b></td></tr>`}
+calc();
+/* gradient toy */
+function grad(){const T=+$('T').value,w=+$('w').value,g=Math.pow(w,T);$('To').textContent=T;$('wo').textContent=w.toFixed(2);
+ $('gv').textContent=g<0.001||g>1000?g.toExponential(2):g.toFixed(4);
+ $('gn').textContent=w<0.98?'Vanishing: early steps get almost no learning signal, so long-range dependencies are hard to learn.':w>1.02?'Exploding: updates blow up. Gradient clipping is the usual fix.':'Near 1: the signal survives, but that balance is fragile in practice.'}
+grad();
+/* quiz */
+const Q=[['In a basic RNN, how many sets of recurrent weights does a sentence of 50 tokens use?',['50, one per token','1, shared across all steps','50 × H'],1],
+['What are the two inputs to the recurrent layer at step t?',['xₜ and hₜ₋₁','xₜ and yₜ₋₁','hₜ and hₜ₊₁'],0],
+['Does sentence length T change the parameter count?',['Yes, linearly','Yes, quadratically','No, weights are shared over time'],2],
+['In a stacked RNN, layer 2’s W_xh has shape…',['d × H','H × H','V × H'],1]];
+$('quiz').innerHTML=Q.map((q,i)=>`<div class="q"><p>${i+1}. ${q[0]}</p>${q[1].map((o,j)=>`<button onclick="ans(this,${j},${q[2]})">${o}</button>`).join('')}</div>`).join('');
+function ans(b,j,c){const p=b.parentNode;if(p.dataset.d)return;p.dataset.d=1;[...p.querySelectorAll('button')].forEach((x,i)=>{if(i==c)x.classList.add('ok');else if(i==j)x.classList.add('no')});}
+</script>
+</body>
+</html>

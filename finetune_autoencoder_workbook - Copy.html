@@ -1,0 +1,217 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Fine-Tuning Meets Autoencoders: Completing Half a Car</title>
+<style>
+:root{--bg:#fafaf7;--fg:#1d1d1b;--mut:#666;--card:#fff;--bd:#ddd;--ac:#c2410c;--code:#111827;--codefg:#e5e7eb}
+@media(prefers-color-scheme:dark){:root{--bg:#161615;--fg:#eee;--mut:#aaa;--card:#20201f;--bd:#3a3a38;--ac:#fb923c}}
+body{margin:0;background:var(--bg);color:var(--fg);font:17px/1.65 Georgia,serif}
+main{max-width:820px;margin:auto;padding:24px 18px 80px}
+h1{font-size:2rem;line-height:1.2}h2{margin-top:2.4em;border-bottom:2px solid var(--ac);padding-bottom:4px}
+.card{background:var(--card);border:1px solid var(--bd);border-radius:10px;padding:14px 16px;margin:16px 0}
+.flow{display:flex;flex-wrap:wrap;gap:6px;align-items:center;font:14px system-ui}
+.flow span{background:var(--card);border:1px solid var(--bd);border-radius:6px;padding:6px 10px}
+.flow .hl{border-color:var(--ac);font-weight:600}
+pre{background:var(--code);color:var(--codefg);padding:12px;border-radius:8px;overflow-x:auto;font-size:13px;line-height:1.45;margin:0}
+.cell{position:relative;margin:14px 0}.cell button{position:absolute;right:8px;top:8px}
+button,select,input[type=number]{font:14px system-ui;padding:5px 10px;border-radius:6px;border:1px solid var(--bd);background:var(--card);color:var(--fg);cursor:pointer}
+button.on{background:var(--ac);color:#fff;border-color:var(--ac)}
+details{background:var(--card);border:1px solid var(--bd);border-radius:8px;padding:8px 14px;margin:10px 0}summary{cursor:pointer;font-weight:600}
+canvas{max-width:100%;border:1px solid var(--bd);border-radius:8px;background:#fff}
+table{border-collapse:collapse;width:100%;font:14px system-ui}td,th{border:1px solid var(--bd);padding:6px 8px;text-align:left}
+.bar{height:18px;background:var(--ac);border-radius:3px;margin:3px 0}.mut{color:var(--mut);font:14px system-ui}
+</style></head><body><main>
+
+<h1>Fine-Tuning Meets Autoencoders: Completing Half a Car</h1>
+<p class="mut">Workbook · Deep Unsupervised Learning · Transfer learning + autoencoders in one experiment</p>
+
+<div class="card"><b>Story.</b> A museum restorer receives half of a torn car photograph. Restorer A has never seen a car (<i>random encoder</i>). Restorer B studied a million photos of everything (<i>ImageNet-pretrained</i>) but has never repaired anything, so B only hands notes to an assistant (<i>frozen encoder</i>). Restorer C also studied a million photos, and then practises repairing torn photos, adjusting the habits of seeing to suit repair (<i>fine-tuned</i>). Who repairs best, and who learns fastest?</div>
+
+<h2>1. The idea</h2>
+<p>An ImageNet ResNet is a <b>classifier/encoder</b>, not a generator. It turns an image into features, but cannot draw pixels. So we attach a <b>decoder</b> and train the pair as a <i>denoising / inpainting autoencoder</i>: the input is corrupted (half hidden), the target is the clean full image.</p>
+<div class="flow"><span>Half-hidden image</span>→<span class="hl">ResNet encoder</span>→<span>512×4×4 features (latent)</span>→<span class="hl">Decoder</span>→<span>Full image</span></div>
+<p style="text-align:center">θ*, φ* = argmin L( D<sub>φ</sub>( E<sub>θ</sub>(x<sub>masked</sub>) ), x<sub>original</sub> )</p>
+<p>Ordinary autoencoder: input = target. Here input ≠ target (the input is damaged), which is exactly what a <i>denoising autoencoder</i> does. The new ingredient is that E<sub>θ</sub> starts from ImageNet weights.</p>
+
+<h2>2. Play: how hard is the task?</h2>
+<div class="card">
+<canvas id="cv" width="384" height="192"></canvas><br>
+Hidden area: <input type="range" id="fr" min="0" max="90" value="50"> <b id="frv">50%</b>
+&nbsp; Hidden side: <select id="side"><option value="r">right</option><option value="l">left</option><option value="b">bottom</option></select>
+<p class="mut" id="cvn"></p></div>
+
+<h2>3. Three models, one question</h2>
+<p>Tap a model to see what is trained. Same decoder, same data, same epochs; only the encoder differs.</p>
+<div class="card">
+<button class="on" onclick="pick('random',this)">1 · Random</button>
+<button onclick="pick('frozen',this)">2 · ImageNet, frozen</button>
+<button onclick="pick('finetune',this)">3 · ImageNet, fine-tuned</button>
+<p id="mdesc"></p>
+<table><tr><th>Part</th><th>Initial weights</th><th>Trainable params</th></tr>
+<tr><td>ResNet-18 encoder (no FC)</td><td id="t1"></td><td id="t2"></td></tr>
+<tr><td>Decoder (5 up-convs)</td><td>random</td><td>≈ 2.79 M</td></tr></table>
+<p class="mut">Encoder = 11,176,512 params (ResNet-18's 11,689,512 minus the 513,000 in the FC layer). Decoder count is my hand calculation; the code below prints exact numbers, so trust the printout.</p></div>
+
+<details><summary>Think about it 1: before running, predict the ranking of the three models</summary>
+<p>Typical expectation (not verified here): fine-tuned ≤ frozen ≤ random in error, and pretrained models start with lower loss. But frozen ImageNet features are built to be invariant to details, which may hurt pixel-level reconstruction. Your run decides. Log it in Section 5.</p></details>
+<details><summary>Think about it 2: why can the hidden half be guessed at all?</summary>
+<p>Cars are roughly symmetric and share structure (wheels, windows, body). The model only fills in a plausible <i>average</i> car; expect blur. Sharp, realistic completions need GANs / diffusion.</p></details>
+
+<h2>4. Code (paste each cell into Colab, GPU runtime, in order)</h2>
+<p class="mut">These cells have <b>not</b> been executed by me. If something fails, send me the error message. Dataset note: default is the CIFAR-10 "automobile" class (guaranteed download, upsampled to 128×128, so images are soft). Stanford Cars can replace it, see cell 2.</p>
+
+<b>Cell 1 · setup</b>
+<div class="cell"><button onclick="cp(this)">Copy</button><pre>import numpy as np, matplotlib.pyplot as plt
+import torch, torch.nn as nn, torch.nn.functional as F, torchvision
+from torchvision import transforms, datasets, models
+from torch.utils.data import DataLoader, Subset
+
+dev = "cuda" if torch.cuda.is_available() else "cpu"
+torch.manual_seed(0); np.random.seed(0)
+print(dev, torch.__version__, torchvision.__version__)</pre></div>
+
+<b>Cell 2 · data (cars only)</b>
+<div class="cell"><button onclick="cp(this)">Copy</button><pre>S = 128
+tf = transforms.Compose([transforms.Resize(S), transforms.ToTensor()])
+full = datasets.CIFAR10("data", train=True,  download=True, transform=tf)
+test = datasets.CIFAR10("data", train=False, download=True, transform=tf)
+CAR = 1  # class 1 = automobile
+tr = Subset(full, [i for i, t in enumerate(full.targets) if t == CAR])
+te = Subset(test, [i for i, t in enumerate(test.targets) if t == CAR])
+train_dl = DataLoader(tr, batch_size=64, shuffle=True, num_workers=2, drop_last=True)
+test_dl  = DataLoader(te, batch_size=64, num_workers=2)
+print(len(tr), len(te))
+
+# Stanford Cars option: torchvision's StanfordCars needs the files downloaded manually
+# (the auto-download may fail). Then use
+# datasets.StanfordCars("data", split="train", transform=tf) and drop the CAR filtering.
+# Each image needs Resize((S, S)) so batches stack.</pre></div>
+
+<b>Cell 3 · masking + model</b>
+<div class="cell"><button onclick="cp(this)">Copy</button><pre>MEAN = torch.tensor([0.485, 0.456, 0.406], device=dev).view(1, 3, 1, 1)
+STD  = torch.tensor([0.229, 0.224, 0.225], device=dev).view(1, 3, 1, 1)
+
+def mask_right(x, frac):
+    """Hide the right `frac` of the image with mid-gray."""
+    x = x.clone()
+    x[..., int(x.shape[-1] * (1 - frac)):] = 0.5
+    return x
+
+def up(i, o):
+    return nn.Sequential(nn.ConvTranspose2d(i, o, 4, 2, 1), nn.BatchNorm2d(o), nn.ReLU(True))
+
+class Completer(nn.Module):
+    def __init__(self, pretrained, freeze):
+        super().__init__()
+        r = models.resnet18(weights="IMAGENET1K_V1" if pretrained else None)
+        self.enc = nn.Sequential(*list(r.children())[:-2])      # B x 512 x 4 x 4
+        self.freeze = freeze
+        if freeze:
+            for p in self.enc.parameters(): p.requires_grad = False
+        self.dec = nn.Sequential(up(512, 256), up(256, 128), up(128, 64), up(64, 32),
+                                 nn.ConvTranspose2d(32, 3, 4, 2, 1), nn.Sigmoid())  # 4 -> 128
+    def train(self, mode=True):
+        super().train(mode)
+        if self.freeze: self.enc.eval()      # keep BatchNorm statistics frozen too
+        return self
+    def forward(self, x):
+        return self.dec(self.enc((x - MEAN) / STD))
+
+CONFIGS = {"random": (False, False), "frozen": (True, True), "finetune": (True, False)}
+for n, (pre, fr) in CONFIGS.items():
+    m = Completer(pre, fr)
+    tot = sum(p.numel() for p in m.parameters())
+    trn = sum(p.numel() for p in m.parameters() if p.requires_grad)
+    print(f"{n:9s} total={tot:,} trainable={trn:,}")</pre></div>
+
+<b>Cell 4 · training + evaluation</b>
+<div class="cell"><button onclick="cp(this)">Copy</button><pre>def evaluate(model, frac):
+    """MSE on the hidden region only (test set)."""
+    model.eval(); se = n = 0
+    with torch.no_grad():
+        for x, _ in test_dl:
+            x = x.to(dev); out = model(mask_right(x, frac))
+            w = int(x.shape[-1] * (1 - frac))
+            se += F.mse_loss(out[..., w:], x[..., w:], reduction="sum").item()
+            n  += x[..., w:].numel()
+    return se / n
+
+def train(name, epochs=10):
+    pre, fr = CONFIGS[name]
+    m = Completer(pre, fr).to(dev)
+    groups = [{"params": m.dec.parameters(), "lr": 1e-3}]
+    if not fr:   # pretrained encoder gets a smaller lr so we do not wreck it
+        groups.append({"params": m.enc.parameters(), "lr": 1e-4 if pre else 1e-3})
+    opt = torch.optim.Adam(groups); hist = []
+    for ep in range(epochs):
+        m.train(); tot = 0
+        for x, _ in train_dl:
+            x = x.to(dev)
+            frac = float(np.random.uniform(0.25, 0.75))   # random difficulty each batch
+            loss = F.l1_loss(m(mask_right(x, frac)), x)
+            opt.zero_grad(); loss.backward(); opt.step(); tot += loss.item()
+        hist.append(tot / len(train_dl)); print(name, "epoch", ep + 1, "L1", round(hist[-1], 4))
+    return m, hist</pre></div>
+
+<b>Cell 5 · run all three (about a few minutes per model on a GPU; timing not measured)</b>
+<div class="cell"><button onclick="cp(this)">Copy</button><pre>trained, hists = {}, {}
+for n in CONFIGS:
+    trained[n], hists[n] = train(n, epochs=10)
+
+for n in CONFIGS: plt.plot(hists[n], label=n)
+plt.xlabel("epoch"); plt.ylabel("train L1"); plt.legend(); plt.show()</pre></div>
+
+<b>Cell 6 · results at 25 / 50 / 75 % hidden</b>
+<div class="cell"><button onclick="cp(this)">Copy</button><pre>FRACS = [0.25, 0.5, 0.75]
+print("model    ", *[f"{int(f*100)}%hidden" for f in FRACS])
+for n in CONFIGS:
+    print(f"{n:9s}", *[f"{evaluate(trained[n], f):.5f}" for f in FRACS])</pre></div>
+
+<b>Cell 7 · see the reconstructions (50 % hidden)</b>
+<div class="cell"><button onclick="cp(this)">Copy</button><pre>x, _ = next(iter(test_dl)); x = x[:6].to(dev); mk = mask_right(x, 0.5)
+rows = [("original", x), ("masked", mk)]
+with torch.no_grad():
+    for n in CONFIGS: rows.append((n, trained[n].eval()(mk)))
+fig, ax = plt.subplots(len(rows), 6, figsize=(12, 2 * len(rows)))
+for r, (name, t) in enumerate(rows):
+    for c in range(6):
+        ax[r, c].imshow(t[c].permute(1, 2, 0).cpu().clamp(0, 1)); ax[r, c].axis("off")
+    ax[r, 0].set_title(name, loc="left", fontsize=10)
+plt.tight_layout(); plt.show()</pre></div>
+
+<h2>5. Log your results</h2>
+<p>Paste the numbers from Cell 6 (one hidden-fraction at a time) to compare visually.</p>
+<div class="card">
+Random <input type="number" id="r0" step="any" style="width:90px"> &nbsp;
+Frozen <input type="number" id="r1" step="any" style="width:90px"> &nbsp;
+Fine-tuned <input type="number" id="r2" step="any" style="width:90px"> &nbsp;
+<button onclick="bars()">Compare</button>
+<div id="bars"></div></div>
+
+<h2>6. Reflect and extend</h2>
+<details><summary>What did ImageNet pretraining give the encoder before it saw our task?</summary><p>Reusable edge, texture and part detectors. Compare epoch-1 loss of random vs pretrained to see it as a head start.</p></details>
+<details><summary>What changed when we fine-tuned?</summary><p>The encoder is allowed to keep spatial and colour detail that classification would throw away. Check whether Cell 6 shows this, and how the gap changes with the hidden fraction.</p></details>
+<details><summary>Extensions</summary><p>(a) Fine-tune only <code>layer4</code> and freeze the rest. (b) Add skip connections (a U-Net) and compare blur. (c) Replace L1 with an L1 + adversarial loss. (d) Use a hidden centre block instead of a half.</p></details>
+
+</main>
+<script>
+const cv=document.getElementById('cv'),g=cv.getContext('2d');
+function car(){g.fillStyle='#bfe3ff';g.fillRect(0,0,384,192);g.fillStyle='#777';g.fillRect(0,150,384,42);
+ g.fillStyle='#c0392b';g.fillRect(50,95,284,55);g.beginPath();g.moveTo(105,95);g.lineTo(140,55);g.lineTo(260,55);g.lineTo(295,95);g.fill();
+ g.fillStyle='#dff3ff';g.fillRect(145,62,52,30);g.fillRect(205,62,52,30);
+ for(const x of[105,285]){g.fillStyle='#222';g.beginPath();g.arc(x,152,24,0,7);g.fill();g.fillStyle='#aaa';g.beginPath();g.arc(x,152,10,0,7);g.fill()}}
+function draw(){const f=+document.getElementById('fr').value/100,s=document.getElementById('side').value;
+ document.getElementById('frv').textContent=Math.round(f*100)+'%';car();g.fillStyle='#808080';
+ if(s=='r')g.fillRect(384*(1-f),0,384*f,192);else if(s=='l')g.fillRect(0,0,384*f,192);else g.fillRect(0,192*(1-f),384,192*f);
+ document.getElementById('cvn').textContent=f<.3?'Easy: most cues are visible.':f<.6?'Medium: the model must infer the rest from symmetry and car structure.':'Hard: little evidence; expect a blurry average car.';}
+document.getElementById('fr').oninput=draw;document.getElementById('side').onchange=draw;draw();
+const M={random:['Encoder starts random and is trained. The decoder is random and trained. No prior knowledge.','random','11,176,512 (all)'],
+frozen:['Encoder keeps ImageNet weights and is never updated (BatchNorm kept in eval mode). Only the decoder learns.','ImageNet','0 (frozen)'],
+finetune:['Encoder starts from ImageNet and is updated with a small learning rate (1e-4) alongside the decoder (1e-3).','ImageNet','11,176,512 (all, small lr)']};
+function pick(k,b){document.querySelectorAll('.card button').forEach(x=>x.classList.remove('on'));if(b)b.classList.add('on');
+ document.getElementById('mdesc').textContent=M[k][0];document.getElementById('t1').textContent=M[k][1];document.getElementById('t2').textContent=M[k][2];}
+pick('random',document.querySelector('.card button.on'));
+function cp(b){navigator.clipboard.writeText(b.nextElementSibling.textContent).then(()=>{b.textContent='Copied';setTimeout(()=>b.textContent='Copy',1200)})}
+function bars(){const v=[0,1,2].map(i=>parseFloat(document.getElementById('r'+i).value)),nm=['Random','Frozen','Fine-tuned'],mx=Math.max(...v.filter(x=>x>0));
+ document.getElementById('bars').innerHTML=v.map((x,i)=>isNaN(x)?'':`<div>${nm[i]}: ${x}</div><div class="bar" style="width:${Math.max(2,x/mx*100)}%"></div>`).join('')+'<p class="mut">Shorter bar = lower error = better completion.</p>';}
+</script></body></html>
